@@ -1,0 +1,45 @@
+# Maintainer: (fill in before publishing)
+pkgname=leftovers
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="All-in-one cleanup utility for Arch Linux and Arch-based distros"
+arch=('x86_64' 'aarch64')
+url="https://example.invalid/leftovers"   # replace with the repo URL once it exists
+license=('MIT OR Apache-2.0')
+depends=('gcc-libs' 'glibc' 'pacman' 'sudo')
+makedepends=('cargo')
+optdepends=(
+  'pacman-contrib: pkgcache cleaning with paccache'
+  'flatpak: flatpak and flatpak-data cleaners'
+  'snapd: snap cleaner'
+  'systemd: journal and coredumps cleaners'
+)
+# Local source tarball made by packaging/build.sh (git archive). Switch to a release URL for the AUR.
+source=("$pkgname-$pkgver.tar.gz")
+sha256sums=('SKIP')
+options=('!lto')
+
+prepare() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+  cargo build --frozen --release
+}
+
+check() {
+  cd "$pkgname"
+  export RUSTUP_TOOLCHAIN=stable
+  # Unit tests only: the integration tests need a writable fake $HOME, fine here too, but keep it quick.
+  cargo test --frozen --release
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 target/release/leftovers "$pkgdir/usr/bin/leftovers"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}
