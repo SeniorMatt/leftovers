@@ -30,9 +30,109 @@ pub fn normalize(name: &str) -> String {
     s.chars().filter(|c| c.is_alphanumeric()).collect()
 }
 
+/// Suffixes apps append to a name for state, stats or settings files (`dolphinstaterc`,
+/// `kactivitymanagerd-statsrc`, `kwinrc`). Longest first.
+const STATE_SUFFIXES: [&str; 4] = ["staterc", "statsrc", "state", "rc"];
+
+/// Cache/backup extensions that are noise in a name (`plasma_theme_x.kcache`, `foo.xbel.bak`).
+const NOISE_EXTENSIONS: [&str; 6] = [".kcache", ".cache", ".bak", ".old", ".xbel", ".tdb"];
+
+fn strip_state_suffix(s: &str) -> &str {
+    for suf in STATE_SUFFIXES {
+        if let Some(rest) = s.strip_suffix(suf) {
+            if rest.chars().count() >= 2 {
+                return rest;
+            }
+        }
+    }
+    s
+}
+
+/// Extra normalized forms of a name that an app's name token may match EXACTLY, beyond
+/// [`normalize`]. Each comes with a short label for the reason column:
+///
+/// * `state suffix`: the whole name with a state/settings suffix removed
+///   (`TelegramDesktopstaterc` -> `telegramdesktop`);
+/// * `first part`: the part before the first `-`, `_` or `.`, suffixes removed, at least 4 chars
+///   (`kate-externaltoolspluginrc` -> `kate`, `kwinrc.bak-kiri` -> `kwin`,
+///   `plasma_theme_default.kcache` -> `plasma`);
+/// * `reverse-DNS id`: the last component of a reverse-DNS name
+///   (`UserFeedback.org.kde.dolphin` -> `dolphin`).
+pub fn stems(name: &str) -> Vec<(String, &'static str)> {
+    let lower = name.to_lowercase();
+    let mut s: &str = lower.strip_prefix('.').unwrap_or(&lower);
+    loop {
+        let before = s;
+        for ext in NOISE_EXTENSIONS.iter().chain(SUFFIXES.iter()) {
+            if let Some(rest) = s.strip_suffix(ext) {
+                if !rest.is_empty() {
+                    s = rest;
+                }
+            }
+        }
+        if s == before {
+            break;
+        }
+    }
+    let alnum = |t: &str| -> String { t.chars().filter(|c| c.is_alphanumeric()).collect() };
+    let mut out: Vec<(String, &'static str)> = Vec::new();
+    let mut push = |v: String, label: &'static str| {
+        if v.chars().count() >= 2 && !out.iter().any(|(o, _)| *o == v) {
+            out.push((v, label));
+        }
+    };
+
+    push(alnum(strip_state_suffix(s)), "state suffix");
+
+    let parts: Vec<&str> = s
+        .split(['-', '_', '.', ' '])
+        .filter(|p| !p.is_empty())
+        .collect();
+    if parts.len() > 1 {
+        let first = alnum(strip_state_suffix(parts[0]));
+        if first.chars().count() >= 4 {
+            push(first, "first part");
+        }
+    }
+    let dots: Vec<&str> = s.split('.').filter(|p| !p.is_empty()).collect();
+    let rdns = dots.len() >= 3
+        || dots
+            .iter()
+            .any(|p| matches!(*p, "org" | "com" | "io" | "net" | "de" | "dev" | "app"));
+    if dots.len() >= 2 && rdns {
+        if let Some(last) = dots.last() {
+            push(alnum(strip_state_suffix(last)), "reverse-DNS id");
+        }
+    }
+    let full = normalize(name);
+    out.retain(|(v, _)| *v != full);
+    out
+}
+
 #[cfg(test)]
 mod tests {
-    use super::normalize;
+    use super::{normalize, stems};
+
+    fn has(name: &str, want: &str) -> bool {
+        stems(name).iter().any(|(s, _)| s == want)
+    }
+
+    #[test]
+    fn stem_cases() {
+        assert!(has("dolphinstaterc", "dolphin"));
+        assert!(has("TelegramDesktopstaterc", "telegramdesktop"));
+        assert!(has("kate-externaltoolspluginrc", "kate"));
+        assert!(has("kwinrc.bak-kiri", "kwin"));
+        assert!(has("kwinrc.before-niri-convert", "kwin"));
+        assert!(has("plasma_theme_darkly.kcache", "plasma"));
+        assert!(has("plasma-org.kde.plasma.desktop-appletsrc", "plasma"));
+        assert!(has("UserFeedback.org.kde.dolphin", "dolphin"));
+        assert!(has("kactivitymanagerd-statsrc", "kactivitymanagerd"));
+        assert!(has("xdg-desktop-portal-kdestaterc", "xdgdesktopportalkde"));
+        // Short or generic first parts are not used.
+        assert!(!has("kde-material-you-colors", "kde"));
+        assert!(!has("qt-libadwaita", "qt"));
+    }
 
     #[test]
     fn cases() {

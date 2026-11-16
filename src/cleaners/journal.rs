@@ -44,9 +44,12 @@ impl Cleaner for Journal {
         };
         let target = &cx.config.journal_size;
         let limit = parse_human_size(target).unwrap_or(u64::MAX);
-        report
-            .items
-            .push(Item::info("journal", usage, format!("vacuum to {target}")));
+        let reason = if usage > limit {
+            format!("vacuum to {target}")
+        } else {
+            format!("under the {target} limit, nothing to do")
+        };
+        report.items.push(Item::info("journal", usage, reason));
         if usage > limit {
             report.batches.push(Batch {
                 argv: vec![

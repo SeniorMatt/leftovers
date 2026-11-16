@@ -46,7 +46,7 @@ fn fixture() -> tempfile::TempDir {
     .unwrap();
     fs::create_dir_all(cfg.join("zzqxlauncher")).unwrap(); // exact (Exec)
     fs::create_dir_all(cfg.join("zzqxicon.conf")).unwrap(); // exact (Icon, suffix stripped)
-    fs::create_dir_all(cfg.join("zzqxlauncher-extra")).unwrap(); // partial
+    fs::create_dir_all(cfg.join("zzqxlauncherextra")).unwrap(); // partial
     fs::create_dir_all(cfg.join("oldgone")).unwrap(); // old, no match
     fs::write(cfg.join("oldgone/data"), "x").unwrap();
     fs::write(cfg.join("goneapprc"), "x").unwrap(); // old single file
@@ -54,7 +54,7 @@ fn fixture() -> tempfile::TempDir {
     for n in ["oldgone/data", "oldgone", "goneapprc"] {
         set_age(&cfg.join(n), 400);
     }
-    for n in ["zzqxlauncher", "zzqxicon.conf", "zzqxlauncher-extra"] {
+    for n in ["zzqxlauncher", "zzqxicon.conf", "zzqxlauncherextra"] {
         set_age(&cfg.join(n), 400);
     }
     d
@@ -77,8 +77,8 @@ fn scan_classifies_entries() {
         line(&out, "freshgone").contains("unsure") && line(&out, "freshgone").contains("recent")
     );
     assert!(
-        line(&out, "zzqxlauncher-extra").contains("unsure")
-            && line(&out, "zzqxlauncher-extra").contains("partial")
+        line(&out, "zzqxlauncherextra").contains("unsure")
+            && line(&out, "zzqxlauncherextra").contains("partial")
     );
     // In-use entries are hidden without -v.
     assert!(!out.lines().any(|l| l.contains("zzqxicon")), "{out}");
@@ -89,7 +89,7 @@ fn scan_classifies_entries() {
 #[test]
 fn explain_and_ignore() {
     let d = fixture();
-    let p = d.path().join(".config/zzqxlauncher-extra");
+    let p = d.path().join(".config/zzqxlauncherextra");
     let (out, ok) = leftovers(d.path(), &["explain", p.to_str().unwrap()]);
     assert!(ok);
     assert!(line(&out, "class:").contains("unsure"));
@@ -163,4 +163,16 @@ fn home_dotfiles_are_never_auto_selected() {
             .any(|l| l.starts_with("would") && l.contains("oldgone")),
         "{out}"
     );
+}
+
+#[test]
+fn name_parts_count_as_in_use() {
+    let d = fixture();
+    let p = d.path().join(".config/zzqxlauncher-pluginsrc");
+    fs::write(&p, "x").unwrap();
+    set_age(&p, 400);
+    let (out, ok) = leftovers(d.path(), &["explain", p.to_str().unwrap()]);
+    assert!(ok, "{out}");
+    assert!(line(&out, "class:").contains("in-use"), "{out}");
+    assert!(line(&out, "reason:").contains("first part"), "{out}");
 }

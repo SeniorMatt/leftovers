@@ -104,7 +104,11 @@ pub fn print_report(cx: &Ctx, id: &str, description: &str, report: &Report) {
         };
         println!(
             "  {:>10} {:>6}  {}  {:<width$}  {}",
-            size_cell(item.size),
+            if item.path.is_some() {
+                human(item.size)
+            } else {
+                size_cell(item.size)
+            },
             age,
             paint(cx, tone, &format!("{:<6}", class_label(item))),
             target,

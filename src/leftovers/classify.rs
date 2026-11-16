@@ -5,7 +5,7 @@
 //!   [`MIN_PARTIAL`] characters) or modified within the age threshold: [`Class::Unsure`]
 //! * otherwise [`Class::Likely`].
 
-use super::normalize::normalize;
+use super::normalize::{normalize, stems};
 use crate::item::Class;
 use crate::providers::TokenSet;
 
@@ -154,6 +154,18 @@ pub fn classify(
         };
     }
     let matches = find_matches(&norm, tokens);
+    let exact_full = matches.first().is_some_and(|m| m.kind == MatchKind::Exact);
+    if !exact_full {
+        for (stem, label) in stems(name) {
+            if let Some(p) = tokens.exact(&stem) {
+                let providers: Vec<&str> = p.iter().copied().collect();
+                return Classification {
+                    class: Class::InUse,
+                    reason: format!("{stem} ({}), {label}", providers.join(", ")),
+                };
+            }
+        }
+    }
     if let Some(m) = matches.first() {
         let (class, reason) = match m.kind {
             MatchKind::Exact => (Class::InUse, m.describe()),
@@ -200,7 +212,7 @@ mod tests {
     #[test]
     fn partial_needs_four_chars() {
         // "firefoxdeveloper" starts with token "firefox" (7 chars): unsure.
-        let c = classify("firefox-developer", Some(1000), &tokens(), 90);
+        let c = classify("firefoxdeveloper", Some(1000), &tokens(), 90);
         assert_eq!(c.class, Class::Unsure);
         assert!(c.reason.starts_with("partial: firefox"));
         // token "abc" is shorter than 4: no partial match.
@@ -217,6 +229,23 @@ mod tests {
             classify("fir", Some(1000), &tokens(), 90).class,
             Class::Likely
         );
+    }
+
+    #[test]
+    fn name_parts_are_in_use() {
+        let mut t = tokens();
+        t.add("kate", "pacman");
+        t.add("dolphin", "desktop");
+        for n in [
+            "kate-externaltoolspluginrc",
+            "katestaterc",
+            "UserFeedback.org.kde.dolphin",
+        ] {
+            let c = classify(n, Some(1000), &t, 90);
+            assert_eq!(c.class, Class::InUse, "{n}: {}", c.reason);
+        }
+        // A plain substring is still only a partial match.
+        assert_eq!(classify("katexyz", Some(1000), &t, 90).class, Class::Unsure);
     }
 
     #[test]
