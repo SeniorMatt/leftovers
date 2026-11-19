@@ -108,10 +108,7 @@ fn run(cli: Cli) -> Result<bool> {
             commands::list(&cx);
             Ok(false)
         }
-        Command::Explain { path, age } => {
-            if let Some(a) = age {
-                cx.config.age_days = a;
-            }
+        Command::Explain { path } => {
             commands::explain(&cx, &path)?;
             Ok(false)
         }
@@ -124,9 +121,6 @@ fn run(cli: Cli) -> Result<bool> {
 
 fn apply_common(cx: &mut Ctx, c: &cli::CommonArgs) -> Result<()> {
     cx.scan_home = c.home;
-    if let Some(a) = c.age {
-        cx.config.age_days = a;
-    }
     if let Some(s) = &c.journal_size {
         validate_journal_size(s)?;
         cx.config.journal_size = s.clone();

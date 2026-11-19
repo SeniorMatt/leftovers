@@ -45,10 +45,6 @@ pub struct CommonArgs {
     #[arg(long)]
     pub home: bool,
 
-    /// Entries modified within DAYS days are never "likely" (default: config, 90)
-    #[arg(long, value_name = "DAYS")]
-    pub age: Option<u64>,
-
     /// Journal size to vacuum to, e.g. 500M (default: config, 500M)
     #[arg(long, value_name = "SIZE")]
     pub journal_size: Option<String>,
@@ -85,12 +81,7 @@ pub enum Command {
     /// List all cleaners and providers and whether each was detected
     List,
     /// Explain why a path is classified the way it is
-    Explain {
-        path: PathBuf,
-        /// Age threshold in days (default: config, 90)
-        #[arg(long, value_name = "DAYS")]
-        age: Option<u64>,
-    },
+    Explain { path: PathBuf },
     /// Add a path to the keep list (never touched by leftovers)
     Ignore { path: PathBuf },
 }

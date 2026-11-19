@@ -172,7 +172,7 @@ pub fn explain(cx: &Ctx, path: &Path) -> Result<()> {
     let info = fsutil::tree_info(&abs);
     let age = info.age_days();
     let norm = normalize(&name);
-    let c = classify(&name, age, &tokens, cx.config.age_days);
+    let c = classify(&name, &tokens);
     let location = [
         ("XDG_CONFIG_HOME", &cx.config_home),
         ("XDG_DATA_HOME", &cx.data_home),
@@ -200,8 +200,7 @@ pub fn explain(cx: &Ctx, path: &Path) -> Result<()> {
     println!(
         "age:         {}",
         age.map_or("unknown".to_string(), |d| format!(
-            "{d} days (threshold {})",
-            cx.config.age_days
+            "{d} days (shown only, not used)"
         ))
     );
     println!(

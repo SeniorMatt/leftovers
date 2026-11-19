@@ -14,10 +14,12 @@ pub mod appimage;
 pub mod cargo;
 pub mod desktop;
 pub mod flatpak;
+pub mod kconfig;
 pub mod npm;
 pub mod pacman;
 pub mod pipx;
 pub mod snap;
+pub mod xdg_system;
 
 /// Whether a provider or cleaner can work on this machine.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,6 +89,8 @@ pub fn all() -> Vec<Box<dyn Provider>> {
         Box::new(cargo::Cargo),
         Box::new(pipx::Pipx),
         Box::new(npm::Npm),
+        Box::new(kconfig::KConfig),
+        Box::new(xdg_system::XdgSystem),
     ]
 }
 

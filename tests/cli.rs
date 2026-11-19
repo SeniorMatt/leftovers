@@ -50,7 +50,7 @@ fn fixture() -> tempfile::TempDir {
     fs::create_dir_all(cfg.join("oldgone")).unwrap(); // old, no match
     fs::write(cfg.join("oldgone/data"), "x").unwrap();
     fs::write(cfg.join("goneapprc"), "x").unwrap(); // old single file
-    fs::create_dir_all(cfg.join("freshgone")).unwrap(); // recent, no match
+    fs::create_dir_all(cfg.join("freshgone")).unwrap(); // recent, no match: still likely (age is not used)
     for n in ["oldgone/data", "oldgone", "goneapprc"] {
         set_age(&cfg.join(n), 400);
     }
@@ -74,7 +74,7 @@ fn scan_classifies_entries() {
     assert!(line(&out, "oldgone").contains("likely") && line(&out, "oldgone").contains("no match"));
     assert!(line(&out, "goneapprc").contains("likely"));
     assert!(
-        line(&out, "freshgone").contains("unsure") && line(&out, "freshgone").contains("recent")
+        line(&out, "freshgone").contains("likely") && line(&out, "freshgone").contains("no match")
     );
     assert!(
         line(&out, "zzqxlauncherextra").contains("unsure")
@@ -135,7 +135,7 @@ fn clean_dry_run_changes_nothing() {
     );
     assert!(
         !out.lines()
-            .any(|l| l.contains("would trash") && l.contains("freshgone")),
+            .any(|l| l.contains("would trash") && l.contains("zzqxlauncherextra")),
         "{out}"
     );
     assert!(d.path().join(".config/oldgone").exists());

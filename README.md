@@ -33,10 +33,14 @@ Cleaners: `orphans`, `pkgcache`, `aur`, `flatpak`, `flatpak-data`, `snap`, `jour
 Names are normalized (lowercase, leading dot and one of `.conf .ini .json .toml .list rc` removed,
 non-alphanumerics dropped) and matched against tokens from every inventory provider:
 
-* **in-use**: exact match (hidden unless `-v`)
-* **unsure**: partial match (prefix/suffix, shorter side at least 4 characters) or modified within the
-  age threshold. Age is the newest mtime among the entry and its descendants.
-* **likely**: no match and older than the threshold
+* **in-use**: exact match of the name, of the name without a settings suffix (`dolphinstaterc`),
+  of its first part (`kate-pluginsrc`) or of its reverse-DNS id (`UserFeedback.org.kde.dolphin`).
+  Hidden unless `-v`.
+* **unsure**: partial match (prefix/suffix, shorter side at least 4 characters)
+* **likely**: no match
+
+Age (newest mtime of the entry and everything in it) is shown but not used to classify: copying or
+restoring a home folder resets every date, so recency says little about what is installed.
 
 Removals go to the trash, except regenerable caches (thumbnails, AUR build caches), which are deleted.
 Only paths strictly inside `$HOME` are ever removed, symlinks are never followed, and anything on the
@@ -46,7 +50,6 @@ keep list is skipped.
 
 `$XDG_CONFIG_HOME/leftovers/config.toml` (all keys optional):
 
-    age_days = 90
     journal_size = "500M"
     keep = ["/home/me/.config/precious"]
 

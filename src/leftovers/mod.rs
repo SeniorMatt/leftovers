@@ -27,7 +27,7 @@ pub fn item_for(cx: &Ctx, tokens: &TokenSet, path: &Path, in_home_root: bool) ->
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let c = classify(&name, age, tokens, cx.config.age_days);
+    let c = classify(&name, tokens);
     let kept = fsutil::kept_by(cx, path).is_some();
     let action = if kept || (in_home_root && !cx.clean_home) {
         Action::ReportOnly

@@ -1,7 +1,6 @@
 //! User configuration: `$XDG_CONFIG_HOME/leftovers/config.toml`.
 //!
 //! ```toml
-//! age_days = 90
 //! journal_size = "500M"
 //! keep = ["/home/me/.config/precious"]
 //! ```
@@ -17,8 +16,6 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(default)]
 pub struct Config {
-    /// Entries modified within this many days are "unsure" at best.
-    pub age_days: u64,
     /// Target size for `journalctl --vacuum-size`.
     pub journal_size: String,
     /// Paths (and everything below them) leftovers must never touch.
@@ -28,7 +25,6 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
-            age_days: 90,
             journal_size: "500M".into(),
             keep: Vec::new(),
         }
@@ -126,10 +122,10 @@ mod tests {
         assert!(!c.add_keep("/x/y".into()));
         c.save(&p).unwrap();
         assert_eq!(Config::load(&p).unwrap(), c);
-        fs::write(&p, "age_days = 7\n").unwrap();
+        // Keys from older versions (age_days) are ignored, not errors.
+        fs::write(&p, "age_days = 7\njournal_size = \"1G\"\n").unwrap();
         let c = Config::load(&p).unwrap();
-        assert_eq!(c.age_days, 7);
-        assert_eq!(c.journal_size, "500M");
+        assert_eq!(c.journal_size, "1G");
     }
 
     #[test]

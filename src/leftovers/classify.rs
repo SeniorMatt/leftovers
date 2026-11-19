@@ -2,8 +2,11 @@
 //!
 //! * exact match of normalized names: [`Class::InUse`]
 //! * partial match (one side is a prefix or suffix of the other, shorter side at least
-//!   [`MIN_PARTIAL`] characters) or modified within the age threshold: [`Class::Unsure`]
-//! * otherwise [`Class::Likely`].
+//!   [`MIN_PARTIAL`] characters): [`Class::Unsure`]
+//! * no match at all: [`Class::Likely`].
+//!
+//! Age is deliberately NOT used: copying or restoring a home folder resets every mtime, and apps
+//! touch files they no longer need, so recency says little about whether software is installed.
 
 use super::normalize::{normalize, stems};
 use crate::item::Class;
@@ -134,12 +137,7 @@ pub fn is_system_entry(name: &str) -> bool {
 }
 
 /// Classify `name` (a file or directory name) given its age in days.
-pub fn classify(
-    name: &str,
-    age_days: Option<u64>,
-    tokens: &TokenSet,
-    threshold: u64,
-) -> Classification {
+pub fn classify(name: &str, tokens: &TokenSet) -> Classification {
     if is_system_entry(name) {
         return Classification {
             class: Class::InUse,
@@ -173,19 +171,9 @@ pub fn classify(
         };
         return Classification { class, reason };
     }
-    match age_days {
-        Some(d) if d <= threshold => Classification {
-            class: Class::Unsure,
-            reason: format!("recent ({d} days)"),
-        },
-        None => Classification {
-            class: Class::Unsure,
-            reason: "age unknown".into(),
-        },
-        Some(_) => Classification {
-            class: Class::Likely,
-            reason: "no match".into(),
-        },
+    Classification {
+        class: Class::Likely,
+        reason: "no match".into(),
     }
 }
 
@@ -204,7 +192,7 @@ mod tests {
 
     #[test]
     fn exact_is_in_use() {
-        let c = classify("Foo.conf", Some(1000), &tokens(), 90);
+        let c = classify("Foo.conf", &tokens());
         assert_eq!(c.class, Class::InUse);
         assert!(c.reason.contains("pacman") && c.reason.contains("desktop"));
     }
@@ -212,23 +200,14 @@ mod tests {
     #[test]
     fn partial_needs_four_chars() {
         // "firefoxdeveloper" starts with token "firefox" (7 chars): unsure.
-        let c = classify("firefoxdeveloper", Some(1000), &tokens(), 90);
+        let c = classify("firefoxdeveloper", &tokens());
         assert_eq!(c.class, Class::Unsure);
         assert!(c.reason.starts_with("partial: firefox"));
         // token "abc" is shorter than 4: no partial match.
-        assert_eq!(
-            classify("abcdef", Some(1000), &tokens(), 90).class,
-            Class::Likely
-        );
+        assert_eq!(classify("abcdef", &tokens()).class, Class::Likely);
         // entry shorter than the token but >= 4 chars and a prefix of it.
-        assert_eq!(
-            classify("fire", Some(1000), &tokens(), 90).class,
-            Class::Unsure
-        );
-        assert_eq!(
-            classify("fir", Some(1000), &tokens(), 90).class,
-            Class::Likely
-        );
+        assert_eq!(classify("fire", &tokens()).class, Class::Unsure);
+        assert_eq!(classify("fir", &tokens()).class, Class::Likely);
     }
 
     #[test]
@@ -241,37 +220,23 @@ mod tests {
             "katestaterc",
             "UserFeedback.org.kde.dolphin",
         ] {
-            let c = classify(n, Some(1000), &t, 90);
+            let c = classify(n, &t);
             assert_eq!(c.class, Class::InUse, "{n}: {}", c.reason);
         }
         // A plain substring is still only a partial match.
-        assert_eq!(classify("katexyz", Some(1000), &t, 90).class, Class::Unsure);
+        assert_eq!(classify("katexyz", &t).class, Class::Unsure);
     }
 
     #[test]
-    fn recent_and_old() {
-        let c = classify("zzzz", Some(10), &tokens(), 90);
-        assert_eq!(
-            (c.class, c.reason.as_str()),
-            (Class::Unsure, "recent (10 days)")
-        );
-        let c = classify("zzzz", Some(200), &tokens(), 90);
+    fn no_match_is_likely() {
+        let c = classify("zzzz", &tokens());
         assert_eq!((c.class, c.reason.as_str()), (Class::Likely, "no match"));
     }
 
     #[test]
     fn system_entries() {
-        assert_eq!(
-            classify("mimeapps.list", Some(900), &tokens(), 90).class,
-            Class::InUse
-        );
-        assert_eq!(
-            classify(".ssh", Some(900), &tokens(), 90).class,
-            Class::InUse
-        );
-        assert_eq!(
-            classify("leftovers", Some(900), &tokens(), 90).class,
-            Class::InUse
-        );
+        assert_eq!(classify("mimeapps.list", &tokens()).class, Class::InUse);
+        assert_eq!(classify(".ssh", &tokens()).class, Class::InUse);
+        assert_eq!(classify("leftovers", &tokens()).class, Class::InUse);
     }
 }
