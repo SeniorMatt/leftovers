@@ -15,48 +15,32 @@ use crate::providers::TokenSet;
 /// Minimum length of the shorter side of a partial match.
 pub const MIN_PARTIAL: usize = 4;
 
-/// Generic freedesktop/system infrastructure that belongs to no single application.
+/// Freedesktop-spec locations and login-session files that exist whatever software is installed.
 /// This is deliberately small: it is NOT a list of apps. Compared lowercase, leading dot removed.
+/// Everything software-specific (gtk-3.0, dconf, pipewire, ssh, ...) is decided by the providers,
+/// so it counts as in use only where that software is installed.
 const SYSTEM_ENTRIES: &[&str] = &[
     "user-dirs.dirs",
     "user-dirs.locale",
     "mimeapps.list",
     "autostart",
-    "fontconfig",
     "fonts",
     "trash",
     "recently-used.xbel",
     "applications",
     "icons",
     "themes",
-    "systemd",
     "environment.d",
-    "keyrings",
-    "gtk-2.0",
-    "gtk-3.0",
-    "gtk-4.0",
-    "dconf",
-    "pulse",
-    "pipewire",
-    "wireplumber",
     "mime",
     "sounds",
     "menus",
     "desktop-directories",
     "thumbnails",
-    "xdg-desktop-portal",
-    "ssh",
-    "gnupg",
-    "pki",
     // Generic shell / X session files in $HOME that belong to no single application.
     "profile",
-    "inputrc",
     "xprofile",
     "xsession",
     "xsessionrc",
-    "xresources",
-    "xdefaults",
-    "xauthority",
     "dmrc",
     "face",
     "face.icon",
@@ -129,6 +113,34 @@ pub fn find_matches(norm: &str, tokens: &TokenSet) -> Vec<Match> {
     out
 }
 
+/// Entries whose name differs from the software that owns them: in use only when one of the
+/// listed (normalized) tokens is installed; otherwise they are classified like any other entry.
+const OWNED_BY: &[(&str, &[&str])] = &[
+    ("pulse", &["libpulse", "pulseaudio", "pipewirepulse"]),
+    ("pki", &["nss"]),
+    ("keyrings", &["gnomekeyring"]),
+    ("gtk-2.0", &["gtk2"]),
+    ("gtk-3.0", &["gtk3"]),
+    ("gtk-4.0", &["gtk4"]),
+    ("inputrc", &["readline"]),
+    ("xresources", &["xrdb", "xorgxrdb"]),
+    ("xdefaults", &["xrdb", "xorgxrdb"]),
+    ("xauthority", &["xauth", "xorgxauth"]),
+];
+
+/// The installed token that owns `name` through [`OWNED_BY`], with its providers.
+fn owner(name: &str, tokens: &TokenSet) -> Option<String> {
+    let lower = name.to_lowercase();
+    let n = lower.strip_prefix('.').unwrap_or(&lower);
+    let (_, owners) = OWNED_BY.iter().find(|(e, _)| *e == n)?;
+    owners.iter().find_map(|t| {
+        tokens.exact(t).map(|p| {
+            let p: Vec<&str> = p.iter().copied().collect();
+            format!("{t} ({})", p.join(", "))
+        })
+    })
+}
+
 /// Whether `name` is generic system infrastructure or its own data.
 pub fn is_system_entry(name: &str) -> bool {
     let lower = name.to_lowercase();
@@ -142,6 +154,12 @@ pub fn classify(name: &str, tokens: &TokenSet) -> Classification {
         return Classification {
             class: Class::InUse,
             reason: "freedesktop/system".into(),
+        };
+    }
+    if let Some(o) = owner(name, tokens) {
+        return Classification {
+            class: Class::InUse,
+            reason: o,
         };
     }
     let norm = normalize(name);
@@ -236,7 +254,14 @@ mod tests {
     #[test]
     fn system_entries() {
         assert_eq!(classify("mimeapps.list", &tokens()).class, Class::InUse);
-        assert_eq!(classify(".ssh", &tokens()).class, Class::InUse);
+        // Software-specific entries depend on what is installed.
+        assert_eq!(classify(".ssh", &tokens()).class, Class::Likely);
+        let mut t = tokens();
+        t.add("ssh", "pacman");
+        t.add("gtk3", "pacman");
+        assert_eq!(classify(".ssh", &t).class, Class::InUse);
+        assert_eq!(classify("gtk-3.0", &t).class, Class::InUse);
+        assert_eq!(classify("gtk-2.0", &t).class, Class::Likely);
         assert_eq!(classify("leftovers", &tokens()).class, Class::InUse);
     }
 }
