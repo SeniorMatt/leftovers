@@ -19,6 +19,7 @@ pub mod npm;
 pub mod pacman;
 pub mod pipx;
 pub mod snap;
+pub mod steam;
 pub mod xdg_system;
 
 /// Whether a provider or cleaner can work on this machine.
@@ -89,6 +90,7 @@ pub fn all() -> Vec<Box<dyn Provider>> {
         Box::new(cargo::Cargo),
         Box::new(pipx::Pipx),
         Box::new(npm::Npm),
+        Box::new(steam::Steam),
         Box::new(kconfig::KConfig),
         Box::new(xdg_system::XdgSystem),
     ]
