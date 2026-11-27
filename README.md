@@ -13,8 +13,8 @@ updates anything, and refuses to run as root (it uses `sudo` only for specific c
     leftovers list                          # all cleaners and providers, detected or not (and why)
     leftovers scan                          # report only, changes nothing
     leftovers scan leftovers steam          # only some cleaners
-    leftovers scan leftovers --home -v      # also $HOME dotfiles; -v also shows in-use entries
-    leftovers clean                         # interactive: multi-select for leftovers/steam/flatpak-data,
+    leftovers scan leftovers -v             # -v also shows in-use entries; --no-home skips $HOME dotfiles
+    leftovers clean                         # interactive: multi-select for leftovers/steam/flatpak-data/snap-data/launchers,
                                          #   one yes/no question for the others
     leftovers clean -n -y                   # dry run: print exactly what would be done
     leftovers clean -y orphans pkgcache     # accept defaults without prompting
@@ -25,8 +25,15 @@ updates anything, and refuses to run as root (it uses `sudo` only for specific c
 Global options: `-q/--quiet`, `-v/--verbose` (repeatable), `--color=auto|always|never` (`NO_COLOR` is
 respected), `-h`, `-V`. Exit codes: 0 ok, 1 runtime error, 2 usage error.
 
-Cleaners: `orphans`, `pkgcache`, `aur`, `flatpak`, `flatpak-data`, `snap`, `journal`, `coredumps`,
-`thumbnails`, `steam`, `leftovers`, `devcache` (report only), `containers` (report only).
+Cleaners: `orphans`, `pkgcache`, `aur`, `flatpak`, `flatpak-data`, `snap`, `snap-data`, `journal`,
+`coredumps`, `thumbnails`, `steam`, `launchers`, `leftovers`, `devcache` (report only),
+`containers` (report only).
+
+Providers (what counts as installed): pacman, desktop entries, Flatpak, Snap, AppImage, Steam games,
+`cargo install`, pipx, global npm, KConfig (`config.kcfg`) and system defaults in `$XDG_CONFIG_DIRS`.
+
+`leftovers` scans `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_STATE_HOME`, `$XDG_CACHE_HOME` and the
+dotfiles directly in `$HOME` (`--no-home` skips them; they are never pre-selected in `clean`).
 
 ### Leftover classes
 

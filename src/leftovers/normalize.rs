@@ -32,7 +32,7 @@ pub fn normalize(name: &str) -> String {
 
 /// Suffixes apps append to a name for state, stats or settings files (`dolphinstaterc`,
 /// `kactivitymanagerd-statsrc`, `kwinrc`). Longest first.
-const STATE_SUFFIXES: [&str; 4] = ["staterc", "statsrc", "state", "rc"];
+const STATE_SUFFIXES: [&str; 6] = ["staterc", "statsrc", "history", "config", "state", "rc"];
 
 /// Cache/backup extensions that are noise in a name (`plasma_theme_x.kcache`, `foo.xbel.bak`).
 const NOISE_EXTENSIONS: [&str; 6] = [".kcache", ".cache", ".bak", ".old", ".xbel", ".tdb"];
@@ -53,7 +53,7 @@ fn strip_state_suffix(s: &str) -> &str {
 ///
 /// * `state suffix`: the whole name with a state/settings suffix removed
 ///   (`TelegramDesktopstaterc` -> `telegramdesktop`);
-/// * `first part`: the part before the first `-`, `_` or `.`, suffixes removed, at least 4 chars
+/// * `first part`: the part before the first `-`, `_` or `.`, suffixes removed, at least 3 chars
 ///   (`kate-externaltoolspluginrc` -> `kate`, `kwinrc.bak-kiri` -> `kwin`,
 ///   `plasma_theme_default.kcache` -> `plasma`);
 /// * `reverse-DNS id`: the last component of a reverse-DNS name
@@ -90,7 +90,7 @@ pub fn stems(name: &str) -> Vec<(String, &'static str)> {
         .collect();
     if parts.len() > 1 {
         let first = alnum(strip_state_suffix(parts[0]));
-        if first.chars().count() >= 4 {
+        if first.chars().count() >= 3 {
             push(first, "first part");
         }
     }
@@ -129,8 +129,9 @@ mod tests {
         assert!(has("UserFeedback.org.kde.dolphin", "dolphin"));
         assert!(has("kactivitymanagerd-statsrc", "kactivitymanagerd"));
         assert!(has("xdg-desktop-portal-kdestaterc", "xdgdesktopportalkde"));
-        // Short or generic first parts are not used.
-        assert!(!has("kde-material-you-colors", "kde"));
+        assert!(has(".zsh_history", "zsh"));
+        assert!(has(".gitconfig", "git"));
+        // Two-letter first parts are not used.
         assert!(!has("qt-libadwaita", "qt"));
     }
 

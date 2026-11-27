@@ -7,6 +7,17 @@ use crate::context::Ctx;
 
 pub struct Snap;
 
+/// Names of all installed snaps (`snap list`).
+pub fn installed_snaps(cx: &Ctx) -> Result<Vec<String>> {
+    let out = cx.run_ok(&["snap", "list"])?;
+    Ok(out
+        .lines()
+        .skip(1)
+        .filter_map(|l| l.split_whitespace().next())
+        .map(String::from)
+        .collect())
+}
+
 const ID: &str = "snap";
 
 impl Provider for Snap {
@@ -23,11 +34,8 @@ impl Provider for Snap {
 
     fn tokens(&self, cx: &Ctx) -> Result<TokenSet> {
         let mut set = TokenSet::default();
-        let out = cx.run_ok(&["snap", "list"])?;
-        for line in out.lines().skip(1) {
-            if let Some(name) = line.split_whitespace().next() {
-                set.add(name, ID);
-            }
+        for name in installed_snaps(cx)? {
+            set.add(&name, ID);
         }
         Ok(set)
     }

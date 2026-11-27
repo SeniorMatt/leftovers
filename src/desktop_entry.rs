@@ -6,6 +6,9 @@ pub struct DesktopEntry {
     pub exec: Option<String>,
     pub icon: Option<String>,
     pub wm_class: Option<String>,
+    pub try_exec: Option<String>,
+    /// `Hidden=true`: the entry deliberately masks another one (e.g. a disabled autostart).
+    pub hidden: bool,
 }
 
 /// Parse the `[Desktop Entry]` group; other groups and localized keys are ignored.
@@ -32,6 +35,8 @@ pub fn parse(text: &str) -> DesktopEntry {
             "Exec" => e.exec = Some(v.to_string()),
             "Icon" => e.icon = Some(v.to_string()),
             "StartupWMClass" => e.wm_class = Some(v.to_string()),
+            "TryExec" => e.try_exec = Some(v.to_string()),
+            "Hidden" => e.hidden = v.eq_ignore_ascii_case("true"),
             _ => {}
         }
     }
@@ -39,7 +44,7 @@ pub fn parse(text: &str) -> DesktopEntry {
 }
 
 /// Split an `Exec` value on whitespace, honouring simple double quotes.
-fn split_exec(exec: &str) -> Vec<String> {
+pub fn split_exec(exec: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let mut quoted = false;

@@ -29,7 +29,7 @@ pub fn item_for(cx: &Ctx, tokens: &TokenSet, path: &Path, in_home_root: bool) ->
         .unwrap_or_default();
     let c = classify(&name, tokens);
     let kept = fsutil::kept_by(cx, path).is_some();
-    let action = if kept || (in_home_root && !cx.clean_home) {
+    let action = if kept {
         Action::ReportOnly
     } else {
         Action::Trash

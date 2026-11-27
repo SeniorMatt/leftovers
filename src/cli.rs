@@ -41,9 +41,9 @@ pub enum ColorChoice {
 /// Options shared by scan and clean.
 #[derive(Args, Debug, Clone)]
 pub struct CommonArgs {
-    /// Also scan dotfiles directly in $HOME (report-only unless --clean-home)
+    /// Skip dotfiles directly in $HOME (scanned by default; never pre-selected in clean)
     #[arg(long)]
-    pub home: bool,
+    pub no_home: bool,
 
     /// Journal size to vacuum to, e.g. 500M (default: config, 500M)
     #[arg(long, value_name = "SIZE")]
@@ -74,9 +74,6 @@ pub enum Command {
         /// Offer unsure items too (unchecked)
         #[arg(long)]
         include_unsure: bool,
-        /// Allow acting on $HOME dotfiles (implies --home)
-        #[arg(long)]
-        clean_home: bool,
     },
     /// List all cleaners and providers and whether each was detected
     List,

@@ -17,10 +17,12 @@ pub mod devcache;
 pub mod flatpak;
 pub mod flatpak_data;
 pub mod journal;
+pub mod launchers;
 pub mod leftovers;
 pub mod orphans;
 pub mod pkgcache;
 pub mod snap;
+pub mod snap_data;
 pub mod steam;
 pub mod thumbnails;
 
@@ -61,10 +63,12 @@ pub fn all() -> Vec<Box<dyn Cleaner>> {
         Box::new(flatpak::Flatpak),
         Box::new(flatpak_data::FlatpakData),
         Box::new(snap::Snap),
+        Box::new(snap_data::SnapData),
         Box::new(journal::Journal),
         Box::new(coredumps::Coredumps),
         Box::new(thumbnails::Thumbnails),
         Box::new(steam::Steam),
+        Box::new(launchers::Launchers),
         Box::new(leftovers::Leftovers),
         Box::new(devcache::DevCache),
         Box::new(containers::Containers),

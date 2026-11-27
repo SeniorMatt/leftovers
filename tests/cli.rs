@@ -148,10 +148,10 @@ fn home_dotfiles_are_never_auto_selected() {
     fs::write(h.join(".zzqxoldtoolrc"), "x").unwrap();
     set_age(&h.join(".zzqxoldtoolrc"), 400);
     // Shown as likely in the report...
-    let (out, ok) = leftovers(h, &["scan", "--home", "leftovers"]);
+    let (out, ok) = leftovers(h, &["scan", "leftovers"]);
     assert!(ok && out.contains(".zzqxoldtoolrc"), "{out}");
-    // ...but -y never takes it, even with --clean-home; XDG leftovers still go.
-    let (out, ok) = leftovers(h, &["clean", "-n", "-y", "--clean-home", "leftovers"]);
+    // ...but -y never takes it; XDG leftovers still go.
+    let (out, ok) = leftovers(h, &["clean", "-n", "-y", "leftovers"]);
     assert!(ok, "{out}");
     assert!(
         !out.lines()

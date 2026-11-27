@@ -46,10 +46,10 @@ impl Cleaner for Leftovers {
             items: leftovers::scan(cx, &tokens),
             ..Report::default()
         };
-        if cx.scan_home && !cx.clean_home {
-            report
-                .notes
-                .push("$HOME dotfiles are report-only; use --clean-home to act on them".into());
+        if cx.scan_home {
+            report.notes.push(
+                "$HOME dotfiles are never pre-selected: tick them by hand in `leftovers clean`".into(),
+            );
         }
         Ok(report)
     }

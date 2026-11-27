@@ -91,12 +91,9 @@ fn run(cli: Cli) -> Result<bool> {
             dry_run,
             yes,
             include_unsure,
-            clean_home,
         } => {
             apply_common(&mut cx, &common)?;
             cx.dry_run = dry_run;
-            cx.clean_home = clean_home;
-            cx.scan_home |= clean_home;
             let opts = CleanOpts {
                 dry_run,
                 yes,
@@ -120,7 +117,7 @@ fn run(cli: Cli) -> Result<bool> {
 }
 
 fn apply_common(cx: &mut Ctx, c: &cli::CommonArgs) -> Result<()> {
-    cx.scan_home = c.home;
+    cx.scan_home = !c.no_home;
     if let Some(s) = &c.journal_size {
         validate_journal_size(s)?;
         cx.config.journal_size = s.clone();

@@ -33,8 +33,6 @@ pub struct Ctx {
     pub dry_run: bool,
     /// Also scan dotfiles directly in `$HOME`.
     pub scan_home: bool,
-    /// Allow acting on `$HOME` dotfiles (otherwise report-only).
-    pub clean_home: bool,
     which_cache: RefCell<HashMap<String, Option<PathBuf>>>,
 }
 
@@ -76,7 +74,6 @@ impl Ctx {
             color: false,
             dry_run: false,
             scan_home: false,
-            clean_home: false,
             which_cache: RefCell::new(HashMap::new()),
         }
     }
