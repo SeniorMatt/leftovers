@@ -15,19 +15,60 @@ use std::path::{Path, PathBuf};
 
 use crate::context::Ctx;
 use crate::fsutil;
+use crate::item::Class;
 use crate::item::{Action, Item};
 use crate::providers::TokenSet;
-use classify::classify;
+use classify::{classify, Classification};
 
-/// Build the report item for one top-level entry.
-pub fn item_for(cx: &Ctx, tokens: &TokenSet, path: &Path, in_home_root: bool) -> Item {
-    let info = fsutil::tree_info(path);
-    let age = info.age_days();
+/// Paths other cleaners are responsible for, with the cleaner's id.
+pub fn claimed(cx: &Ctx) -> Vec<(PathBuf, &'static str)> {
+    crate::cleaners::all()
+        .iter()
+        .filter(|c| c.id() != "leftovers")
+        .flat_map(|c| {
+            let id = c.id();
+            c.claims(cx).into_iter().map(move |p| (p, id))
+        })
+        .collect()
+}
+
+/// Classify one entry: first the path-level rules (handled by another cleaner, a git
+/// repository = the user's own files), then the name rules of [`classify`].
+pub fn classify_path(
+    path: &Path,
+    tokens: &TokenSet,
+    claimed: &[(PathBuf, &'static str)],
+) -> Classification {
+    if let Some((_, id)) = claimed.iter().find(|(c, _)| c.starts_with(path)) {
+        return Classification {
+            class: Class::InUse,
+            reason: format!("handled by the {id} cleaner"),
+        };
+    }
+    if fs::symlink_metadata(path.join(".git")).is_ok() {
+        return Classification {
+            class: Class::InUse,
+            reason: "git repository (your own files)".into(),
+        };
+    }
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let c = classify(&name, tokens);
+    classify(&name, tokens)
+}
+
+/// Build the report item for one top-level entry.
+pub fn item_for(
+    cx: &Ctx,
+    tokens: &TokenSet,
+    claimed: &[(PathBuf, &'static str)],
+    path: &Path,
+    in_home_root: bool,
+) -> Item {
+    let info = fsutil::tree_info(path);
+    let age = info.age_days();
+    let c = classify_path(path, tokens, claimed);
     let kept = fsutil::kept_by(cx, path).is_some();
     let action = if kept {
         Action::ReportOnly
@@ -43,6 +84,7 @@ pub fn item_for(cx: &Ctx, tokens: &TokenSet, path: &Path, in_home_root: bool) ->
 
 /// Scan every base directory (and `$HOME` dotfiles when enabled).
 pub fn scan(cx: &Ctx, tokens: &TokenSet) -> Vec<Item> {
+    let claimed = claimed(cx);
     let mut items = Vec::new();
     let mut seen: HashSet<PathBuf> = HashSet::new();
     let bases = [
@@ -57,7 +99,7 @@ pub fn scan(cx: &Ctx, tokens: &TokenSet) -> Vec<Item> {
         }
         let Ok(rd) = fs::read_dir(base) else { continue };
         for e in rd.flatten() {
-            items.push(item_for(cx, tokens, &e.path(), false));
+            items.push(item_for(cx, tokens, &claimed, &e.path(), false));
         }
     }
     if cx.scan_home {
@@ -71,7 +113,7 @@ pub fn scan(cx: &Ctx, tokens: &TokenSet) -> Vec<Item> {
                 let p = e.path();
                 let dot = e.file_name().to_string_lossy().starts_with('.');
                 if dot && !skip.contains(&p) {
-                    items.push(item_for(cx, tokens, &p, true));
+                    items.push(item_for(cx, tokens, &claimed, &p, true));
                 }
             }
         }

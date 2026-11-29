@@ -43,6 +43,11 @@ pub trait Cleaner {
     fn detect(&self, cx: &Ctx) -> Detection;
     /// Look at the system and describe what could be cleaned. Never changes anything.
     fn scan(&self, cx: &Ctx) -> Result<Report>;
+    /// Paths this cleaner is responsible for, so `leftovers` never offers them (or a folder
+    /// containing them) a second time. Cheap: no external commands.
+    fn claims(&self, _cx: &Ctx) -> Vec<std::path::PathBuf> {
+        Vec::new()
+    }
     /// Prompting style used by the default [`Cleaner::clean`].
     fn mode(&self) -> Mode {
         Mode::Confirm

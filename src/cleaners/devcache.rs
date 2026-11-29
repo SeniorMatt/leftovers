@@ -136,6 +136,13 @@ impl Cleaner for DevCache {
         super::Mode::Report
     }
 
+    fn claims(&self, cx: &Ctx) -> Vec<PathBuf> {
+        TABLE
+            .iter()
+            .flat_map(|(_, paths, _)| existing(cx, paths))
+            .collect()
+    }
+
     fn detect(&self, cx: &Ctx) -> Detection {
         let n = TABLE
             .iter()

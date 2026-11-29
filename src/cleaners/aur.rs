@@ -43,6 +43,13 @@ impl Cleaner for Aur {
         "AUR helper build caches (paru, yay, pikaur, trizen, aura, pacaur)"
     }
 
+    fn claims(&self, cx: &Ctx) -> Vec<PathBuf> {
+        HELPERS
+            .iter()
+            .flat_map(|(_, _, dirs)| dirs_of(cx, dirs))
+            .collect()
+    }
+
     fn detect(&self, cx: &Ctx) -> Detection {
         let found: Vec<&str> = HELPERS
             .iter()

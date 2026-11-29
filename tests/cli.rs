@@ -176,3 +176,26 @@ fn name_parts_count_as_in_use() {
     assert!(line(&out, "class:").contains("in-use"), "{out}");
     assert!(line(&out, "reason:").contains("first part"), "{out}");
 }
+
+#[test]
+fn claimed_paths_and_git_repos_are_not_leftovers() {
+    let d = fixture();
+    let h = d.path();
+    // ~/.nuget/packages is a devcache entry: ~/.nuget must not be offered by leftovers.
+    fs::create_dir_all(h.join(".nuget/packages")).unwrap();
+    // A git repository is the user's own data.
+    fs::create_dir_all(h.join(".dotfiles/.git")).unwrap();
+    for n in [".nuget/packages", ".nuget", ".dotfiles/.git", ".dotfiles"] {
+        set_age(&h.join(n), 400);
+    }
+    let (out, ok) = leftovers(h, &["-v", "scan", "leftovers"]);
+    assert!(ok, "{out}");
+    assert!(
+        line(&out, ".nuget").contains("in-use") && line(&out, ".nuget").contains("devcache"),
+        "{out}"
+    );
+    assert!(
+        line(&out, ".dotfiles").contains("in-use") && line(&out, ".dotfiles").contains("git"),
+        "{out}"
+    );
+}

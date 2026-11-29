@@ -27,6 +27,13 @@ impl Cleaner for Thumbnails {
         }
     }
 
+    fn claims(&self, cx: &Ctx) -> Vec<std::path::PathBuf> {
+        vec![
+            cx.cache_home.join("thumbnails"),
+            cx.home.join(".thumbnails"),
+        ]
+    }
+
     fn scan(&self, cx: &Ctx) -> Result<Report> {
         let mut report = Report::default();
         for p in [

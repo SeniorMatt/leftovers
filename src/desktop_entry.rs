@@ -43,15 +43,16 @@ pub fn parse(text: &str) -> DesktopEntry {
     e
 }
 
-/// Split an `Exec` value on whitespace, honouring simple double quotes.
+/// Split an `Exec` value on whitespace, honouring simple double and single quotes.
 pub fn split_exec(exec: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
-    let mut quoted = false;
+    let mut quote: Option<char> = None;
     for c in exec.chars() {
         match c {
-            '"' => quoted = !quoted,
-            c if c.is_whitespace() && !quoted => {
+            '"' | '\'' if quote.is_none() => quote = Some(c),
+            c if quote == Some(c) => quote = None,
+            c if c.is_whitespace() && quote.is_none() => {
                 if !cur.is_empty() {
                     out.push(std::mem::take(&mut cur));
                 }
@@ -104,6 +105,24 @@ pub fn exec_command(exec: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn split_exec_quotes() {
+        assert_eq!(
+            super::split_exec(
+                "flatpak run --command=bottles-cli 'com.usebottles.bottles' run -p \"My App\""
+            ),
+            [
+                "flatpak",
+                "run",
+                "--command=bottles-cli",
+                "com.usebottles.bottles",
+                "run",
+                "-p",
+                "My App"
+            ]
+        );
+    }
+
     use super::*;
 
     #[test]

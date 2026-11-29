@@ -9,7 +9,7 @@ use crate::config::{absolutize, Config};
 use crate::context::Ctx;
 use crate::fsutil::{self, human};
 use crate::item::{CleanOpts, Outcome};
-use crate::leftovers::classify::{classify, find_matches, MatchKind};
+use crate::leftovers::classify::{find_matches, MatchKind};
 use crate::leftovers::normalize::normalize;
 use crate::providers;
 use crate::ui::{self, paint, Tone};
@@ -172,7 +172,7 @@ pub fn explain(cx: &Ctx, path: &Path) -> Result<()> {
     let info = fsutil::tree_info(&abs);
     let age = info.age_days();
     let norm = normalize(&name);
-    let c = classify(&name, &tokens);
+    let c = crate::leftovers::classify_path(&abs, &tokens, &crate::leftovers::claimed(cx));
     let location = [
         ("XDG_CONFIG_HOME", &cx.config_home),
         ("XDG_DATA_HOME", &cx.data_home),
