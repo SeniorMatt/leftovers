@@ -52,7 +52,7 @@ const TABLE: &[Entry] = &[
     ),
     (
         "nuget",
-        &[(Base::Home, ".nuget/packages")],
+        &[(Base::Home, ".nuget/packages"), (Base::Data, "NuGet")],
         "dotnet nuget locals all --clear",
     ),
     (

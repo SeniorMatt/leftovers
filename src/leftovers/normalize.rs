@@ -82,7 +82,14 @@ pub fn stems(name: &str) -> Vec<(String, &'static str)> {
         }
     };
 
-    push(alnum(strip_state_suffix(s)), "state suffix");
+    let whole = alnum(strip_state_suffix(s));
+    let unversioned = whole
+        .trim_end_matches(|c: char| c.is_ascii_digit())
+        .to_string();
+    push(whole, "state suffix");
+    if unversioned.chars().count() >= 3 {
+        push(unversioned, "version number");
+    }
 
     let parts: Vec<&str> = s
         .split(['-', '_', '.', ' '])

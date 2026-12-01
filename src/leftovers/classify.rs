@@ -115,7 +115,71 @@ pub fn find_matches(norm: &str, tokens: &TokenSet) -> Vec<Match> {
 
 /// Entries whose name differs from the software that owns them: in use only when one of the
 /// listed (normalized) tokens is installed; otherwise they are classified like any other entry.
+/// Names are compared lowercase without the leading dot; a trailing `*` on a name or an owner
+/// token matches by prefix (`ksycoca*` = `ksycoca6_en-GB_...`, `jre*` = any JRE package).
 const OWNED_BY: &[(&str, &[&str])] = &[
+    // KDE frameworks and Plasma: files named after a component, not after an app.
+    ("ksycoca*", &["kservice", "kservice5"]),
+    ("org.kde.unitconversion", &["kunitconversion"]),
+    ("libkunitconversion", &["kunitconversion"]),
+    (
+        "kglobalshortcutsrc",
+        &["kglobalacceld", "kglobalaccel", "plasmaworkspace"],
+    ),
+    (
+        "kglobalshortcutsstaterc",
+        &["kglobalacceld", "kglobalaccel", "plasmaworkspace"],
+    ),
+    ("user-places.xbel*", &["kio", "kio5"]),
+    ("emaildefaults", &["kio", "kio5"]),
+    ("trashrc", &["kio", "kio5"]),
+    ("ktrashrc", &["kio", "kio5"]),
+    ("filetypesrc", &["kdeclitools", "kio"]),
+    ("powermanagementprofilesrc", &["powerdevil"]),
+    ("ktimezonedrc", &["plasmaworkspace", "kded"]),
+    ("kickerstaterc", &["plasmadesktop"]),
+    ("plasmasessionrestorestaterc", &["plasmaworkspace"]),
+    ("kdedefaults", &["plasmaworkspace"]),
+    ("session", &["plasmaworkspace"]),
+    ("baloofileinformationrc", &["baloo", "baloowidgets"]),
+    ("icc", &["colord", "kwin"]),
+    ("gtkrc-2.0", &["gtk2", "kdegtkconfig"]),
+    // Qt itself.
+    ("qtproject.conf", &["qt6base", "qt5base"]),
+    ("trolltech.conf", &["qt5base", "qt6base"]),
+    ("qtshadercache*", &["qt6base", "qt5base"]),
+    // Libraries and services.
+    ("event-sound-cache.tdb*", &["libcanberra"]),
+    ("gvfs-metadata", &["gvfs"]),
+    ("obexd", &["bluezobex", "bluez"]),
+    ("jna", &["jre*", "jdk*", "java*"]),
+    // zsh and its plugins (Powerlevel10k is often installed with git, not pacman).
+    (
+        "p10k*",
+        &["zshthemepowerlevel10k", "zshthemepowerlevel10kgit", "zsh"],
+    ),
+    ("zcompdump*", &["zsh"]),
+    // Proton / umu (GE-Proton, umu-launcher, launchers that use it).
+    (
+        "protonfixes",
+        &[
+            "umulauncher",
+            "steam",
+            "lutris",
+            "heroicgameslauncher*",
+            "faugus*",
+        ],
+    ),
+    (
+        "umu",
+        &[
+            "umulauncher",
+            "steam",
+            "lutris",
+            "heroicgameslauncher*",
+            "faugus*",
+        ],
+    ),
     ("pulse", &["libpulse", "pulseaudio", "pipewirepulse"]),
     ("pki", &["nss"]),
     ("keyrings", &["gnomekeyring"]),
@@ -132,13 +196,43 @@ const OWNED_BY: &[(&str, &[&str])] = &[
 fn owner(name: &str, tokens: &TokenSet) -> Option<String> {
     let lower = name.to_lowercase();
     let n = lower.strip_prefix('.').unwrap_or(&lower);
-    let (_, owners) = OWNED_BY.iter().find(|(e, _)| *e == n)?;
-    owners.iter().find_map(|t| {
-        tokens.exact(t).map(|p| {
-            let p: Vec<&str> = p.iter().copied().collect();
-            format!("{t} ({})", p.join(", "))
-        })
+    let (_, owners) = OWNED_BY.iter().find(|(e, _)| match e.strip_suffix('*') {
+        Some(prefix) => n.starts_with(prefix),
+        None => *e == n,
+    })?;
+    let describe = |t: &str, p: &std::collections::BTreeSet<&'static str>| {
+        let p: Vec<&str> = p.iter().copied().collect();
+        format!("{t} ({})", p.join(", "))
+    };
+    owners.iter().find_map(|t| match t.strip_suffix('*') {
+        Some(prefix) => tokens
+            .iter()
+            .find(|(k, _)| k.starts_with(prefix))
+            .map(|(k, p)| describe(k, p)),
+        None => tokens.exact(t).map(|p| describe(t, p)),
     })
+}
+
+/// Shortest installed token an entry name may START with to count as that app's file
+/// (`katevirc` -> `kate`, `lesshst` -> `less`). 3-letter tokens only with a short remainder
+/// (`viminfo` -> `vim`), so `gitkraken` is not taken for `git`'s.
+const MIN_PREFIX: usize = 4;
+
+/// The longest installed token that `norm` starts with, per [`MIN_PREFIX`].
+fn prefix_owner(norm: &str, tokens: &TokenSet) -> Option<String> {
+    tokens
+        .iter()
+        .filter(|(t, _)| {
+            let n = t.chars().count();
+            t.as_str() != norm
+                && norm.starts_with(t.as_str())
+                && (n >= MIN_PREFIX || (n == 3 && norm.chars().count() - n <= 4))
+        })
+        .max_by_key(|(t, _)| t.chars().count())
+        .map(|(t, p)| {
+            let p: Vec<&str> = p.iter().copied().collect();
+            format!("{t} ({}), name starts with it", p.join(", "))
+        })
 }
 
 /// Whether `name` is generic system infrastructure or its own data.
@@ -182,6 +276,14 @@ pub fn classify(name: &str, tokens: &TokenSet) -> Classification {
             }
         }
     }
+    if !exact_full {
+        if let Some(reason) = prefix_owner(&norm, tokens) {
+            return Classification {
+                class: Class::InUse,
+                reason,
+            };
+        }
+    }
     if let Some(m) = matches.first() {
         let (class, reason) = match m.kind {
             MatchKind::Exact => (Class::InUse, m.describe()),
@@ -217,12 +319,16 @@ mod tests {
 
     #[test]
     fn partial_needs_four_chars() {
-        // "firefoxdeveloper" starts with token "firefox" (7 chars): unsure.
+        // "firefoxdeveloper" starts with the whole token "firefox": in use.
         let c = classify("firefoxdeveloper", &tokens());
+        assert_eq!(c.class, Class::InUse);
+        assert!(c.reason.contains("starts with"));
+        // Ending with a token is still only a partial match.
+        let c = classify("myfirefox", &tokens());
         assert_eq!(c.class, Class::Unsure);
         assert!(c.reason.starts_with("partial: firefox"));
-        // token "abc" is shorter than 4: no partial match.
-        assert_eq!(classify("abcdef", &tokens()).class, Class::Likely);
+        // token "abc" is 3 letters: no match when more than 4 letters follow.
+        assert_eq!(classify("abcdefgh", &tokens()).class, Class::Likely);
         // entry shorter than the token but >= 4 chars and a prefix of it.
         assert_eq!(classify("fire", &tokens()).class, Class::Unsure);
         assert_eq!(classify("fir", &tokens()).class, Class::Likely);
@@ -241,8 +347,12 @@ mod tests {
             let c = classify(n, &t);
             assert_eq!(c.class, Class::InUse, "{n}: {}", c.reason);
         }
-        // A plain substring is still only a partial match.
-        assert_eq!(classify("katexyz", &t).class, Class::Unsure);
+        // Starting with an installed name counts as that app's file...
+        assert_eq!(classify("katevirc", &t).class, Class::InUse);
+        // ...a 3-letter one only with a short remainder.
+        t.add("vim", "pacman");
+        assert_eq!(classify(".viminfo", &t).class, Class::InUse);
+        assert_eq!(classify("vimeodownloader", &t).class, Class::Likely);
     }
 
     #[test]
@@ -263,5 +373,38 @@ mod tests {
         assert_eq!(classify("gtk-3.0", &t).class, Class::InUse);
         assert_eq!(classify("gtk-2.0", &t).class, Class::Likely);
         assert_eq!(classify("leftovers", &tokens()).class, Class::InUse);
+    }
+
+    #[test]
+    fn owned_by_patterns_follow_installs() {
+        let mut t = tokens();
+        for n in [
+            "ksycoca6_en-GB_abc=",
+            ".p10k.zsh",
+            "p10k-dump-x.zsh.zwc",
+            "JNA",
+        ] {
+            assert_ne!(classify(n, &t).class, Class::InUse, "{n}");
+        }
+        t.add("kservice", "pacman");
+        t.add("zsh", "pacman");
+        t.add("jre21-openjdk", "pacman");
+        for n in [
+            "ksycoca6_en-GB_abc=",
+            ".p10k.zsh",
+            "p10k-dump-x.zsh.zwc",
+            "JNA",
+        ] {
+            let c = classify(n, &t);
+            assert_eq!(c.class, Class::InUse, "{n}: {}", c.reason);
+        }
+    }
+
+    #[test]
+    fn version_suffix() {
+        let mut t = tokens();
+        t.add("kded", "pacman");
+        assert_eq!(classify("kded5rc", &t).class, Class::InUse);
+        assert_eq!(classify("zen1", &t).class, Class::Likely);
     }
 }

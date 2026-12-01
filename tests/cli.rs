@@ -46,7 +46,7 @@ fn fixture() -> tempfile::TempDir {
     .unwrap();
     fs::create_dir_all(cfg.join("zzqxlauncher")).unwrap(); // exact (Exec)
     fs::create_dir_all(cfg.join("zzqxicon.conf")).unwrap(); // exact (Icon, suffix stripped)
-    fs::create_dir_all(cfg.join("zzqxlauncherextra")).unwrap(); // partial
+    fs::create_dir_all(cfg.join("oldzzqxlauncher")).unwrap(); // partial
     fs::create_dir_all(cfg.join("oldgone")).unwrap(); // old, no match
     fs::write(cfg.join("oldgone/data"), "x").unwrap();
     fs::write(cfg.join("goneapprc"), "x").unwrap(); // old single file
@@ -54,7 +54,7 @@ fn fixture() -> tempfile::TempDir {
     for n in ["oldgone/data", "oldgone", "goneapprc"] {
         set_age(&cfg.join(n), 400);
     }
-    for n in ["zzqxlauncher", "zzqxicon.conf", "zzqxlauncherextra"] {
+    for n in ["zzqxlauncher", "zzqxicon.conf", "oldzzqxlauncher"] {
         set_age(&cfg.join(n), 400);
     }
     d
@@ -77,8 +77,8 @@ fn scan_classifies_entries() {
         line(&out, "freshgone").contains("likely") && line(&out, "freshgone").contains("no match")
     );
     assert!(
-        line(&out, "zzqxlauncherextra").contains("unsure")
-            && line(&out, "zzqxlauncherextra").contains("partial")
+        line(&out, "oldzzqxlauncher").contains("unsure")
+            && line(&out, "oldzzqxlauncher").contains("partial")
     );
     // In-use entries are hidden without -v.
     assert!(!out.lines().any(|l| l.contains("zzqxicon")), "{out}");
@@ -89,11 +89,11 @@ fn scan_classifies_entries() {
 #[test]
 fn explain_and_ignore() {
     let d = fixture();
-    let p = d.path().join(".config/zzqxlauncherextra");
+    let p = d.path().join(".config/oldzzqxlauncher");
     let (out, ok) = leftovers(d.path(), &["explain", p.to_str().unwrap()]);
     assert!(ok);
     assert!(line(&out, "class:").contains("unsure"));
-    assert!(line(&out, "normalized:").contains("zzqxlauncherextra"));
+    assert!(line(&out, "normalized:").contains("oldzzqxlauncher"));
     assert!(out.contains("partial zzqxlauncher (desktop)"), "{out}");
 
     let old = d.path().join(".config/oldgone");
@@ -135,7 +135,7 @@ fn clean_dry_run_changes_nothing() {
     );
     assert!(
         !out.lines()
-            .any(|l| l.contains("would trash") && l.contains("zzqxlauncherextra")),
+            .any(|l| l.contains("would trash") && l.contains("oldzzqxlauncher")),
         "{out}"
     );
     assert!(d.path().join(".config/oldgone").exists());
