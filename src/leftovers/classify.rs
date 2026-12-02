@@ -113,6 +113,10 @@ pub fn find_matches(norm: &str, tokens: &TokenSet) -> Vec<Match> {
     out
 }
 
+/// Folders that hold one subfolder per vendor/game (`unity3d/<Company>/<Game>`): never judged
+/// as a whole, since some of the games inside may still be installed.
+const CONTAINERS: &[&str] = &["unity3d"];
+
 /// Entries whose name differs from the software that owns them: in use only when one of the
 /// listed (normalized) tokens is installed; otherwise they are classified like any other entry.
 /// Names are compared lowercase without the leading dot; a trailing `*` on a name or an owner
@@ -226,6 +230,8 @@ fn prefix_owner(norm: &str, tokens: &TokenSet) -> Option<String> {
             let n = t.chars().count();
             t.as_str() != norm
                 && norm.starts_with(t.as_str())
+                // Versions are the stems' job (`anki2`); `zen1` is the copy check's.
+                && !norm[t.len()..].chars().all(|c| c.is_ascii_digit())
                 && (n >= MIN_PREFIX || (n == 3 && norm.chars().count() - n <= 4))
         })
         .max_by_key(|(t, _)| t.chars().count())
@@ -248,6 +254,12 @@ pub fn classify(name: &str, tokens: &TokenSet) -> Classification {
         return Classification {
             class: Class::InUse,
             reason: "freedesktop/system".into(),
+        };
+    }
+    if CONTAINERS.contains(&name.to_lowercase().trim_start_matches('.')) {
+        return Classification {
+            class: Class::Unsure,
+            reason: "one folder per game/app inside: check them by hand".into(),
         };
     }
     if let Some(o) = owner(name, tokens) {
@@ -277,6 +289,18 @@ pub fn classify(name: &str, tokens: &TokenSet) -> Classification {
         }
     }
     if !exact_full {
+        if let Some(app) = norm.strip_suffix('1').filter(|a| a.chars().count() >= 2) {
+            if let Some(p) = tokens.exact(app) {
+                let p: Vec<&str> = p.iter().copied().collect();
+                return Classification {
+                    class: Class::Unsure,
+                    reason: format!(
+                        "{app} ({}) is installed; this looks like a copy",
+                        p.join(", ")
+                    ),
+                };
+            }
+        }
         if let Some(reason) = prefix_owner(&norm, tokens) {
             return Classification {
                 class: Class::InUse,
@@ -406,5 +430,12 @@ mod tests {
         t.add("kded", "pacman");
         assert_eq!(classify("kded5rc", &t).class, Class::InUse);
         assert_eq!(classify("zen1", &t).class, Class::Likely);
+        t.add("zen", "desktop");
+        t.add("anki", "pacman");
+        let c = classify("zen1", &t);
+        assert_eq!(c.class, Class::Unsure, "{}", c.reason);
+        assert!(c.reason.contains("copy"));
+        assert_eq!(classify("Anki2", &t).class, Class::InUse);
+        assert_eq!(classify("unity3d", &t).class, Class::Unsure);
     }
 }

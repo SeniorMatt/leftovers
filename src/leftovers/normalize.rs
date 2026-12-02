@@ -86,8 +86,10 @@ pub fn stems(name: &str) -> Vec<(String, &'static str)> {
     let unversioned = whole
         .trim_end_matches(|c: char| c.is_ascii_digit())
         .to_string();
+    // A lone trailing 1 is how copies are named (`zen1`); see classify's copy check.
+    let copy_like = &whole[unversioned.len()..] == "1";
     push(whole, "state suffix");
-    if unversioned.chars().count() >= 3 {
+    if unversioned.chars().count() >= 3 && !copy_like {
         push(unversioned, "version number");
     }
 

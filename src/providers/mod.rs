@@ -16,6 +16,7 @@ pub mod desktop;
 pub mod flatpak;
 pub mod kconfig;
 pub mod npm;
+pub mod os_release;
 pub mod pacman;
 pub mod pipx;
 pub mod snap;
@@ -93,6 +94,7 @@ pub fn all() -> Vec<Box<dyn Provider>> {
         Box::new(steam::Steam),
         Box::new(kconfig::KConfig),
         Box::new(xdg_system::XdgSystem),
+        Box::new(os_release::OsRelease),
     ]
 }
 
