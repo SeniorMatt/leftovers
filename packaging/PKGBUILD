@@ -4,7 +4,7 @@ pkgver=0.4.1
 pkgrel=1
 pkgdesc="All-in-one cleanup utility for Arch Linux and Arch-based distros"
 arch=('x86_64' 'aarch64')
-url="https://example.invalid/leftovers"   # replace with the repo URL once it exists
+url="https://github.com/SeniorMatt/leftovers"
 license=('MIT OR Apache-2.0')
 depends=('gcc-libs' 'glibc' 'pacman' 'sudo')
 makedepends=('cargo')
@@ -42,4 +42,6 @@ package() {
   cd "$pkgname"
   install -Dm755 target/release/leftovers "$pkgdir/usr/bin/leftovers"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE-MIT "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
+  install -Dm644 LICENSE-APACHE "$pkgdir/usr/share/licenses/$pkgname/LICENSE-APACHE"
 }

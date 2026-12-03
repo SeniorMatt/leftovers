@@ -4,6 +4,7 @@ version = "0.4.1"
 edition = "2021"
 description = "All-in-one cleanup utility for Arch Linux and Arch-based distros"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/SeniorMatt/leftovers"
 readme = "README.md"
 keywords = ["arch", "pacman", "cleanup", "cli"]
 categories = ["command-line-utilities"]
