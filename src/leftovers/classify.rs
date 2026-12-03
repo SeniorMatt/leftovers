@@ -1,24 +1,17 @@
-//! Classification of a name against the combined provider token set.
-//!
-//! * exact match of normalized names: [`Class::InUse`]
-//! * partial match (one side is a prefix or suffix of the other, shorter side at least
-//!   [`MIN_PARTIAL`] characters): [`Class::Unsure`]
-//! * no match at all: [`Class::Likely`].
-//!
-//! Age is deliberately NOT used: copying or restoring a home folder resets every mtime, and apps
-//! touch files they no longer need, so recency says little about whether software is installed.
+//! normalized names: exact match = [`Class::InUse`], no match = [`Class::Likely`],
+//! partial (one a prefix or suffix of the other, shorter side at least [`MIN_PARTIAL`]) = [`Class::Unsure`]
+//! age is not used: copying a home folder resets every mtime, and apps touch files they no longer need
 
 use super::normalize::{normalize, stems};
 use crate::item::Class;
 use crate::providers::TokenSet;
 
-/// Minimum length of the shorter side of a partial match.
 pub const MIN_PARTIAL: usize = 4;
 
-/// Freedesktop-spec locations and login-session files that exist whatever software is installed.
-/// This is deliberately small: it is NOT a list of apps. Compared lowercase, leading dot removed.
-/// Everything software-specific (gtk-3.0, dconf, pipewire, ssh, ...) is decided by the providers,
-/// so it counts as in use only where that software is installed.
+/// freedesktop-spec locations and login-session files that exist whatever is installed.
+/// kept small, not a list of apps; compared lowercase, leading dot removed.
+/// software-specific things (gtk-3.0, dconf, pipewire, ssh, ...) are up to the providers,
+/// so they are in use only where that software is installed
 const SYSTEM_ENTRIES: &[&str] = &[
     "user-dirs.dirs",
     "user-dirs.locale",
@@ -36,7 +29,7 @@ const SYSTEM_ENTRIES: &[&str] = &[
     "menus",
     "desktop-directories",
     "thumbnails",
-    // Generic shell / X session files in $HOME that belong to no single application.
+    // generic shell / X session files in $HOME that belong to no single app
     "profile",
     "xprofile",
     "xsession",
@@ -53,7 +46,6 @@ pub enum MatchKind {
     Partial,
 }
 
-/// One token that matched an entry.
 #[derive(Clone, Debug)]
 pub struct Match {
     pub token: String,
@@ -62,20 +54,17 @@ pub struct Match {
 }
 
 impl Match {
-    /// "token (provider, provider)".
     pub fn describe(&self) -> String {
         format!("{} ({})", self.token, self.providers.join(", "))
     }
 }
 
-/// Final verdict with the evidence behind it.
 #[derive(Clone, Debug)]
 pub struct Classification {
     pub class: Class,
     pub reason: String,
 }
 
-/// Whether `a` and `b` (normalized, different) partially match.
 pub fn is_partial(a: &str, b: &str) -> bool {
     if a == b {
         return false;
@@ -88,7 +77,7 @@ pub fn is_partial(a: &str, b: &str) -> bool {
     short.chars().count() >= MIN_PARTIAL && (long.starts_with(short) || long.ends_with(short))
 }
 
-/// All exact and partial matches of an already-normalized name (exact first, then the
+/// exact matches first, then longest partial first
 /// longest partial matches first).
 pub fn find_matches(norm: &str, tokens: &TokenSet) -> Vec<Match> {
     let mut out = Vec::new();
@@ -113,16 +102,16 @@ pub fn find_matches(norm: &str, tokens: &TokenSet) -> Vec<Match> {
     out
 }
 
-/// Folders that hold one subfolder per vendor/game (`unity3d/<Company>/<Game>`): never judged
-/// as a whole, since some of the games inside may still be installed.
+/// folders with one subfolder per vendor/game (`unity3d/<Company>/<Game>`): never judged as a whole,
+/// some of the games inside may still be installed
 const CONTAINERS: &[&str] = &["unity3d"];
 
-/// Entries whose name differs from the software that owns them: in use only when one of the
-/// listed (normalized) tokens is installed; otherwise they are classified like any other entry.
-/// Names are compared lowercase without the leading dot; a trailing `*` on a name or an owner
+/// entries named differently from their owner: in use only if a listed (normalized) token is installed,
+/// otherwise classified like any other entry
+/// names are lowercase without the leading dot; a trailing `*` on a name or owner token matches by prefix
 /// token matches by prefix (`ksycoca*` = `ksycoca6_en-GB_...`, `jre*` = any JRE package).
 const OWNED_BY: &[(&str, &[&str])] = &[
-    // KDE frameworks and Plasma: files named after a component, not after an app.
+    // KDE frameworks and Plasma: files named after a component, not an app
     ("ksycoca*", &["kservice", "kservice5"]),
     ("org.kde.unitconversion", &["kunitconversion"]),
     ("libkunitconversion", &["kunitconversion"]),
@@ -222,7 +211,6 @@ fn owner(name: &str, tokens: &TokenSet) -> Option<String> {
 /// (`viminfo` -> `vim`), so `gitkraken` is not taken for `git`'s.
 const MIN_PREFIX: usize = 4;
 
-/// The longest installed token that `norm` starts with, per [`MIN_PREFIX`].
 fn prefix_owner(norm: &str, tokens: &TokenSet) -> Option<String> {
     tokens
         .iter()
@@ -248,7 +236,6 @@ pub fn is_system_entry(name: &str) -> bool {
     n == "leftovers" || SYSTEM_ENTRIES.contains(&n)
 }
 
-/// Classify `name` (a file or directory name) given its age in days.
 pub fn classify(name: &str, tokens: &TokenSet) -> Classification {
     if is_system_entry(name) {
         return Classification {

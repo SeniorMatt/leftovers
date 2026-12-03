@@ -1,5 +1,4 @@
-//! Provider: AppImages, from `~/Applications` and from `.desktop` entries whose `Exec`
-//! points to an `*.AppImage` file.
+//! AppImages from `~/Applications` and from `.desktop` entries whose `Exec` is an `*.AppImage`
 
 use std::fs;
 use std::path::{Path, PathBuf};

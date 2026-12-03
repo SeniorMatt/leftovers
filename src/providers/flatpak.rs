@@ -1,4 +1,4 @@
-//! Provider: installed Flatpak applications (user and system), with their last id component.
+//! installed Flatpak apps (user and system), with their last id component
 
 use anyhow::Result;
 
@@ -10,7 +10,6 @@ pub struct Flatpak;
 
 const ID: &str = "flatpak";
 
-/// Application ids installed in the user and system installations.
 pub fn installed_apps(cx: &Ctx) -> Result<Vec<String>> {
     let mut ids = Vec::new();
     for scope in ["--user", "--system"] {

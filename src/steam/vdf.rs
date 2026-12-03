@@ -1,8 +1,7 @@
-//! Tiny parser for Valve's text KeyValues format (`libraryfolders.vdf`, `appmanifest_*.acf`).
+//! tiny parser for Valve's text KeyValues (`libraryfolders.vdf`, `appmanifest_*.acf`)
 
 use std::path::PathBuf;
 
-/// A parsed value: a string or an ordered object.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
     Str(String),
@@ -10,7 +9,6 @@ pub enum Value {
 }
 
 impl Value {
-    /// Child with `key` (case-insensitive), for objects.
     pub fn get(&self, key: &str) -> Option<&Value> {
         match self {
             Value::Obj(v) => v
@@ -118,14 +116,13 @@ fn parse_obj(toks: &[Tok], pos: &mut usize, nested: bool) -> Result<Vec<(String,
     }
 }
 
-/// Parse a whole document into its top-level object.
 pub fn parse(text: &str) -> Result<Value, String> {
     let toks = tokenize(text)?;
     let mut pos = 0;
     Ok(Value::Obj(parse_obj(&toks, &mut pos, false)?))
 }
 
-/// Library paths listed in `libraryfolders.vdf` (new object format and old `"1" "path"` format).
+/// library paths in `libraryfolders.vdf` (new object format and old `"1" "path"`)
 pub fn library_paths(text: &str) -> Result<Vec<PathBuf>, String> {
     let doc = parse(text)?;
     let Some(Value::Obj(entries)) = doc.get("libraryfolders") else {

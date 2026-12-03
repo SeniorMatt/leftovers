@@ -1,8 +1,5 @@
-//! Cleaners: each detects, scans and cleans one kind of clutter.
-//!
-//! To add a cleaner: create `src/cleaners/<name>.rs` implementing [`Cleaner`], declare the
-//! module below and add one line to [`all`]. Scanning produces a [`Report`] of [`Item`]s whose
-//! [`Action`]s are executed by the shared code in `ui`.
+//! cleaners: each detects, scans and cleans one kind of clutter
+//! to add one: a file in `src/cleaners/` implementing [`Cleaner`], a `mod` line below, one line in [`all`]
 
 use anyhow::Result;
 
@@ -26,12 +23,11 @@ pub mod snap_data;
 pub mod steam;
 pub mod thumbnails;
 
-/// How the default `clean` asks the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// Multi-select list; Likely items pre-checked.
+    /// multi-select list, Likely items pre-checked
     Select,
-    /// One yes/no question for everything this cleaner would do.
+    /// one yes/no question for everything
     Confirm,
     /// Never changes anything.
     Report,
@@ -41,25 +37,21 @@ pub trait Cleaner {
     fn id(&self) -> &'static str;
     fn description(&self) -> &'static str;
     fn detect(&self, cx: &Ctx) -> Detection;
-    /// Look at the system and describe what could be cleaned. Never changes anything.
     fn scan(&self, cx: &Ctx) -> Result<Report>;
-    /// Paths this cleaner is responsible for, so `leftovers` never offers them (or a folder
-    /// containing them) a second time. Cheap: no external commands.
+    /// paths this cleaner owns, so `leftovers` never offers them (or a parent) again;
+    /// must be cheap, no external commands
     fn claims(&self, _cx: &Ctx) -> Vec<std::path::PathBuf> {
         Vec::new()
     }
-    /// Prompting style used by the default [`Cleaner::clean`].
     fn mode(&self) -> Mode {
         Mode::Confirm
     }
-    /// Act on a report from [`Cleaner::scan`]; the default asks according to [`Cleaner::mode`]
-    /// and runs the items' actions.
     fn clean(&self, cx: &Ctx, report: &Report, opts: &CleanOpts) -> Result<Outcome> {
         crate::ui::execute(cx, self.id(), self.mode(), report, opts)
     }
 }
 
-/// Every cleaner in execution order. Adding support = one file + one line here.
+/// in execution order
 pub fn all() -> Vec<Box<dyn Cleaner>> {
     vec![
         Box::new(orphans::Orphans),

@@ -1,5 +1,4 @@
-//! `pkgcache`: the pacman package cache. With `paccache` (pacman-contrib) it keeps two versions
-//! and drops uninstalled packages; otherwise it only reports the size.
+//! `pkgcache`: pacman package cache. With `paccache` it keeps two versions and drops uninstalled ones, else it only reports the size
 
 use std::path::PathBuf;
 
@@ -12,7 +11,7 @@ use crate::item::{Batch, Item, Report};
 
 pub struct PkgCache;
 
-/// Parse `... (disk space saved: 1.52 GiB)` from a `paccache -d` run; 0 when no candidates.
+/// `(disk space saved: 1.52 GiB)` from `paccache -d`; 0 when no candidates
 pub fn parse_saved(text: &str) -> u64 {
     text.lines()
         .find_map(|l| l.split("disk space saved:").nth(1))
@@ -21,7 +20,7 @@ pub fn parse_saved(text: &str) -> u64 {
         .unwrap_or(0)
 }
 
-/// `CacheDir` from pacman.conf (first one), default `/var/cache/pacman/pkg`.
+/// first `CacheDir` in pacman.conf, default `/var/cache/pacman/pkg`
 fn cache_dir() -> PathBuf {
     std::fs::read_to_string("/etc/pacman.conf")
         .ok()

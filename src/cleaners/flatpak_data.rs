@@ -1,4 +1,4 @@
-//! `flatpak-data`: `~/.var/app/<id>` folders of Flatpak apps that are no longer installed.
+//! `~/.var/app/<id>` folders of Flatpak apps that are gone
 
 use std::collections::HashSet;
 use std::fs;

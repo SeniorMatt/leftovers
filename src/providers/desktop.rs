@@ -1,5 +1,5 @@
-//! Provider: `.desktop` files from system, user, Flatpak and Snap application directories.
-//! Tokens: file id, last part of a reverse-DNS id, `Exec` program, `Icon`, `StartupWMClass`.
+//! `.desktop` files from system, user, Flatpak and Snap application dirs
+//! tokens: file id, last part of a reverse-DNS id, `Exec` program, `Icon`, `StartupWMClass`
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,7 +14,6 @@ pub struct Desktop;
 
 const ID: &str = "desktop";
 
-/// Directories that may hold `.desktop` files (existing or not).
 pub fn application_dirs(cx: &Ctx) -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = vec![
         "/usr/share/applications".into(),
@@ -36,7 +35,6 @@ pub fn application_dirs(cx: &Ctx) -> Vec<PathBuf> {
     dirs
 }
 
-/// Every parsed `.desktop` file (id = file stem) in the application directories.
 pub fn entries(cx: &Ctx) -> Vec<(String, DesktopEntry)> {
     let mut out = Vec::new();
     for dir in application_dirs(cx) {
@@ -59,7 +57,6 @@ pub fn entries(cx: &Ctx) -> Vec<(String, DesktopEntry)> {
     out
 }
 
-/// Add `id` and, for reverse-DNS ids, the last component.
 pub fn add_id(set: &mut TokenSet, id: &str, provider: &'static str) {
     set.add(id, provider);
     if let Some((_, last)) = id.rsplit_once('.') {

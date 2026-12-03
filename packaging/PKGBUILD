@@ -1,8 +1,8 @@
-# Maintainer: (fill in before publishing)
+# Maintainer: SeniorMatt
 pkgname=leftovers
 pkgver=0.4.1
 pkgrel=1
-pkgdesc="All-in-one cleanup utility for Arch Linux and Arch-based distros"
+pkgdesc="Finds and cleans leftovers of software you no longer have"
 arch=('x86_64' 'aarch64')
 url="https://github.com/SeniorMatt/leftovers"
 license=('MIT OR Apache-2.0')
@@ -14,7 +14,7 @@ optdepends=(
   'snapd: snap cleaner'
   'systemd: journal and coredumps cleaners'
 )
-# Local source tarball made by packaging/build.sh (git archive). Switch to a release URL for the AUR.
+# tarball made by build.sh, needs a release url for the AUR
 source=("$pkgname-$pkgver.tar.gz")
 sha256sums=('SKIP')
 options=('!lto')
@@ -34,7 +34,6 @@ build() {
 check() {
   cd "$pkgname"
   export RUSTUP_TOOLCHAIN=stable
-  # Unit tests only: the integration tests need a writable fake $HOME, fine here too, but keep it quick.
   cargo test --frozen --release
 }
 

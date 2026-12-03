@@ -45,7 +45,7 @@ impl Cleaner for Coredumps {
                 });
             }
             Err(_) => {
-                // Directory exists but is root-only: we cannot size it, still offer the removal.
+                // directory exists but is root-only: cannot size it, still offer the removal
                 report
                     .items
                     .push(Item::info(DIR, 0, "size unknown (root-only directory)"));

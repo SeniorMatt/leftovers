@@ -1,10 +1,6 @@
-//! Filesystem helpers and the safety rules every destructive action must pass.
-//!
-//! * Symlinks are never followed: sizes use `symlink_metadata`, walks do not descend into links,
-//!   and a symlink is trashed/deleted itself (never its target).
-//! * Only canonical paths strictly below `$HOME` may be removed, never `$HOME` or an XDG base
-//!   directory itself.
-//! * Anything on (or containing, or below) the keep list is refused.
+//! symlinks are never followed; a link is trashed or deleted itself
+//! only canonical paths strictly below `$HOME` (never `$HOME` or an XDG base dir itself)
+//! keep-list paths, and their parents and children, are refused
 
 use std::fmt;
 use std::fs;
@@ -16,20 +12,16 @@ use anyhow::{Context, Result};
 
 use crate::context::Ctx;
 
-/// Walk limit so a pathological tree cannot hang a scan.
+/// so a pathological tree cannot hang a scan
 const MAX_ENTRIES: usize = 500_000;
 
-/// Size and newest modification time of a path and its descendants.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct TreeInfo {
-    /// Disk usage in bytes (allocated blocks).
     pub size: u64,
-    /// Newest mtime among the entry and all descendants.
     pub newest: Option<SystemTime>,
 }
 
 impl TreeInfo {
-    /// Age in whole days of the newest modification (None if unknown).
     pub fn age_days(&self) -> Option<u64> {
         let t = self.newest?;
         let d = SystemTime::now()
@@ -39,8 +31,8 @@ impl TreeInfo {
     }
 }
 
-/// Walk `path` without following symlinks, summing disk usage and tracking the newest mtime.
-/// Unreadable parts are skipped silently; the walk stops after [`MAX_ENTRIES`] entries.
+/// sum disk usage and newest mtime without following symlinks;
+/// unreadable parts are skipped, stops after [`MAX_ENTRIES`]
 pub fn tree_info(path: &Path) -> TreeInfo {
     let mut info = TreeInfo::default();
     let mut stack = vec![path.to_path_buf()];
@@ -68,8 +60,8 @@ pub fn tree_info(path: &Path) -> TreeInfo {
     info
 }
 
-/// Parse sizes such as `1.5 MiB`, `500M`, `12B`, `1.2GB`.
-/// `KiB/K/M/G/T` are binary, `kB/MB/GB/TB` are decimal.
+/// sizes like `1.5 MiB`, `500M`, `12B`, `1.2GB`
+/// `KiB/K/M/G/T` are binary, `kB/MB/GB/TB` decimal
 pub fn parse_human_size(s: &str) -> Option<u64> {
     let s = s.trim();
     let end = s
@@ -91,12 +83,10 @@ pub fn parse_human_size(s: &str) -> Option<u64> {
     Some((num * mult) as u64)
 }
 
-/// Format bytes for humans (binary units).
 pub fn human(bytes: u64) -> String {
     humansize::format_size(bytes, humansize::BINARY)
 }
 
-/// Why a path may not be removed.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Refusal {
     NotAbsolute,
@@ -118,7 +108,7 @@ impl fmt::Display for Refusal {
     }
 }
 
-/// Expand a leading `~/` and make keep-list entries comparable with canonical paths.
+/// expand a leading `~/` so keep entries compare with canonical paths
 fn keep_entries(cx: &Ctx) -> Vec<PathBuf> {
     cx.config
         .keep
@@ -133,8 +123,8 @@ fn keep_entries(cx: &Ctx) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Canonical location of `path` with the final component left unresolved (so a symlink stays
-/// the symlink and is never replaced by its target).
+/// canonical path with the last component left alone, so a symlink
+/// stays a symlink
 pub fn canonical_entry(path: &Path) -> Result<PathBuf, Refusal> {
     if !path.is_absolute() {
         return Err(Refusal::NotAbsolute);
@@ -151,7 +141,7 @@ pub fn canonical_entry(path: &Path) -> Result<PathBuf, Refusal> {
     Ok(parent.join(name))
 }
 
-/// The keep-list entry covering `path`, if any (the path itself, a parent of it, or a child of it).
+/// keep-list entry covering `path`: itself, a parent or a child
 pub fn kept_by(cx: &Ctx, path: &Path) -> Option<PathBuf> {
     let cand = canonical_entry(path).unwrap_or_else(|_| path.to_path_buf());
     keep_entries(cx)
@@ -159,7 +149,7 @@ pub fn kept_by(cx: &Ctx, path: &Path) -> Option<PathBuf> {
         .find(|k| cand.starts_with(k) || k.starts_with(&cand))
 }
 
-/// Check `path` against all safety rules; returns the canonical entry path to act on.
+/// all safety rules; returns the canonical path to act on
 pub fn removable_path(cx: &Ctx, path: &Path) -> Result<PathBuf, Refusal> {
     let cand = canonical_entry(path)?;
     fs::symlink_metadata(&cand).map_err(|e| Refusal::Unresolvable(e.to_string()))?;
@@ -184,12 +174,10 @@ pub fn removable_path(cx: &Ctx, path: &Path) -> Result<PathBuf, Refusal> {
     Ok(cand)
 }
 
-/// Move to the freedesktop trash (a symlink is trashed itself).
 pub fn trash_path(path: &Path) -> Result<()> {
     trash::delete(path).with_context(|| format!("trashing {}", path.display()))
 }
 
-/// Permanently delete a file, symlink or directory tree (never following links).
 pub fn delete_path(path: &Path) -> Result<()> {
     let md = fs::symlink_metadata(path).with_context(|| format!("stat {}", path.display()))?;
     if md.file_type().is_dir() {
@@ -256,7 +244,7 @@ mod tests {
         let (_d, cx) = setup();
         let link = cx.home.join(".config/link");
         symlink("/usr", &link).unwrap();
-        // The link itself is acceptable; its target is never considered.
+        // the link itself is fine, its target is never looked at
         assert_eq!(removable_path(&cx, &link).unwrap(), link);
         assert!(tree_info(&link).size < 1_000_000);
         delete_path(&link).unwrap();

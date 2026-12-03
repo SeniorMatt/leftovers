@@ -1,5 +1,4 @@
-//! `devcache`: REPORT ONLY. Sizes of developer tool caches with the command that would clean
-//! each. leftovers never cleans these itself.
+//! `devcache`: report only. Sizes of dev tool caches and the command that would clean each
 
 use std::path::PathBuf;
 
@@ -12,7 +11,6 @@ use crate::item::{Item, Report};
 
 pub struct DevCache;
 
-/// A cache location: relative to `$HOME`, or to an XDG base.
 enum Base {
     Home,
     Cache,

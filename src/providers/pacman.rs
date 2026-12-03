@@ -1,5 +1,4 @@
-//! Provider: pacman packages, binaries in `/usr/bin`, and directory names under
-//! `/usr/share`, `/usr/lib` and `/opt`.
+//! pacman packages, binaries in `/usr/bin`, dir names under `/usr/share`, `/usr/lib` and `/opt`
 
 use std::fs;
 use std::path::Path;
@@ -13,7 +12,6 @@ pub struct Pacman;
 
 const ID: &str = "pacman";
 
-/// Add the names of entries in `dir` (only directories when `dirs_only`).
 fn add_dir_names(set: &mut TokenSet, dir: &Path, dirs_only: bool) {
     let Ok(rd) = fs::read_dir(dir) else { return };
     for e in rd.flatten() {

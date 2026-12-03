@@ -7,7 +7,6 @@ use crate::context::Ctx;
 
 pub struct Snap;
 
-/// Names of all installed snaps (`snap list`).
 pub fn installed_snaps(cx: &Ctx) -> Result<Vec<String>> {
     let out = cx.run_ok(&["snap", "list"])?;
     Ok(out

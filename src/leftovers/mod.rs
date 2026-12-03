@@ -1,10 +1,6 @@
-//! Leftover detection: top-level entries in the XDG directories (and optionally `$HOME`
-//! dotfiles) that no installed software accounts for. Used by the `leftovers` cleaner and
-//! by `leftovers explain`.
-//!
-//! Age choice: an entry's age is the days since the NEWEST mtime among the entry itself and all
-//! of its descendants (symlinks not followed). A directory whose contents were touched recently
-//! is therefore never "old", even when the directory inode itself has not changed.
+//! top-level XDG entries (and `$HOME` dotfiles) that no installed software accounts for;
+//! used by the `leftovers` cleaner and `leftovers explain`
+//! age = days since the newest mtime in the entry or below it (symlinks not followed)
 
 pub mod classify;
 pub mod normalize;
@@ -20,7 +16,7 @@ use crate::item::{Action, Item};
 use crate::providers::TokenSet;
 use classify::{classify, Classification};
 
-/// Paths other cleaners are responsible for, with the cleaner's id.
+/// paths other cleaners own, with the cleaner's id
 pub fn claimed(cx: &Ctx) -> Vec<(PathBuf, &'static str)> {
     crate::cleaners::all()
         .iter()
@@ -32,8 +28,8 @@ pub fn claimed(cx: &Ctx) -> Vec<(PathBuf, &'static str)> {
         .collect()
 }
 
-/// Classify one entry: first the path-level rules (handled by another cleaner, a git
-/// repository = the user's own files), then the name rules of [`classify`].
+/// path-level rules first (another cleaner's path, git repo = user's own files),
+/// then the name rules of [`classify`]
 pub fn classify_path(
     path: &Path,
     tokens: &TokenSet,
@@ -58,7 +54,6 @@ pub fn classify_path(
     classify(&name, tokens)
 }
 
-/// Build the report item for one top-level entry.
 pub fn item_for(
     cx: &Ctx,
     tokens: &TokenSet,
@@ -82,7 +77,6 @@ pub fn item_for(
     item
 }
 
-/// Scan every base directory (and `$HOME` dotfiles when enabled).
 pub fn scan(cx: &Ctx, tokens: &TokenSet) -> Vec<Item> {
     let claimed = claimed(cx);
     let mut items = Vec::new();

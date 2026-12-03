@@ -1,7 +1,6 @@
-//! leftovers: an all-in-one cleanup utility for Arch Linux and Arch-based distros.
-//!
-//! Detects at runtime what is installed (inventory providers) and what can be cleaned
-//! (cleaners); adding support for something new is one module file plus one registry line.
+//! leftovers: all-in-one cleanup tool for Arch and Arch-based distros
+//! providers report what is installed, cleaners what can go;
+//! a new one is a module file plus one registry line
 
 mod cleaners;
 mod cli;
@@ -56,10 +55,10 @@ fn use_color(choice: ColorChoice) -> bool {
     }
 }
 
-/// Returns whether any step failed (exit status 1).
+/// true if any step failed (exit 1)
 fn run(cli: Cli) -> Result<bool> {
-    // Refuse root: it would bypass the $HOME containment and trash semantics. The environment
-    // override exists only so tests can run read-only or dry-run commands inside a root-only container.
+    // refuse root: it would bypass the $HOME containment and trash semantics.
+    // the env override is only so tests can run read-only or dry-run commands in a root-only container
     let harmless = matches!(
         cli.command,
         Command::Scan { .. }

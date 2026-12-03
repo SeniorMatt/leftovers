@@ -8,7 +8,7 @@ use crate::item::{Batch, Item, Report};
 
 pub struct Flatpak;
 
-/// Parse the numbered list printed by `flatpak uninstall --unused --assumeno`
+/// the numbered list from `flatpak uninstall --unused --assumeno`
 /// (lines like ` 1.  org.freedesktop.Platform.GL.default  23.08  r`).
 pub fn parse_unused(text: &str) -> Vec<String> {
     text.lines()
@@ -42,7 +42,7 @@ impl Cleaner for Flatpak {
         let mut report = Report::default();
         for scope in ["user", "system"] {
             let flag = format!("--{scope}");
-            // --assumeno makes flatpak print what it would remove, then decline (non-zero exit).
+            // --assumeno prints what would go, then declines (non-zero exit)
             let out = cx.run(&["flatpak", "uninstall", &flag, "--unused", "--assumeno"])?;
             let ids = parse_unused(&out.stdout);
             if ids.is_empty() {

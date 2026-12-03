@@ -1,7 +1,6 @@
-//! Provider: the running distribution itself (`ID` in `/etc/os-release`).
-//!
-//! Distributions keep their own tools' files under their name (`~/.config/CachyOS`,
-//! `~/.cache/manjaro`), whatever package each tool came from.
+//! the running distro itself (`ID` in `/etc/os-release`)
+//! distros keep their tools' files under their name (`~/.config/CachyOS`,
+//! `~/.cache/manjaro`), whatever package each came from
 
 use std::fs;
 
@@ -21,7 +20,6 @@ fn distro_id() -> Option<String> {
     parse_id(&text)
 }
 
-/// The `ID=` value of an os-release file, quotes removed.
 pub fn parse_id(text: &str) -> Option<String> {
     text.lines()
         .find_map(|l| l.strip_prefix("ID="))

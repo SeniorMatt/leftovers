@@ -1,8 +1,6 @@
-//! `launchers`: `.desktop` files in `$XDG_DATA_HOME/applications` and `$XDG_CONFIG_HOME/autostart`
-//! that start something which is gone: a missing program (`Exec` or `TryExec`), an uninstalled
-//! Flatpak app (`flatpak run <id>`) or an uninstalled Steam game (`steam://rungameid/<id>`).
-//! Entries with `Hidden=true` deliberately mask another entry and are left alone; Steam games are
-//! only judged when every Steam library is reachable.
+//! `launchers`: `.desktop` files (applications, autostart) that start something gone:
+//! a missing program (`Exec`/`TryExec`), an uninstalled Flatpak (`flatpak run <id>`) or Steam game (`steam://rungameid/<id>`)
+//! `Hidden=true` entries are left alone; Steam games are only judged when every library is reachable
 
 use std::collections::HashSet;
 use std::fs;
@@ -27,7 +25,7 @@ fn dirs(cx: &Ctx) -> Vec<PathBuf> {
     ]
 }
 
-/// Every `.desktop` file below `dir` (symlinks are listed, never followed into).
+/// symlinks are listed, never followed into
 fn desktop_files(dir: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
@@ -45,11 +43,10 @@ fn desktop_files(dir: &Path) -> Vec<PathBuf> {
     out
 }
 
-/// What the rest of the system knows, gathered once per scan.
 struct Known {
-    /// Installed Flatpak app ids; `None` when they cannot be listed (then not judged).
+    /// `None` when they cannot be listed (then not judged)
     flatpaks: Option<HashSet<String>>,
-    /// Installed Steam app ids; `None` without Steam or with an unreachable library.
+    /// `None` without Steam or with an unreachable library
     steam_ids: Option<HashSet<String>>,
 }
 
@@ -77,14 +74,14 @@ impl Known {
 
 fn program_exists(cx: &Ctx, prog: &str) -> bool {
     if prog.contains('/') {
-        // Follows symlinks on purpose: a link to a removed AppImage is a missing program.
+        // follows symlinks on purpose: a link to a removed AppImage is a missing program
         Path::new(prog).exists()
     } else {
         cx.which(prog).is_some()
     }
 }
 
-/// The Steam app id in a `steam://rungameid/<id>` or `steam://run/<id>` argument.
+/// app id in a `steam://rungameid/<id>` or `steam://run/<id>` argument
 pub fn steam_game_id(arg: &str) -> Option<&str> {
     let rest = arg
         .split("steam://rungameid/")
@@ -94,7 +91,7 @@ pub fn steam_game_id(arg: &str) -> Option<&str> {
     (!id.is_empty()).then_some(id)
 }
 
-/// Why the entry is broken, or `None` when it still works (or cannot be judged).
+/// why the entry is broken, `None` when it works or cannot be judged
 fn broken(cx: &Ctx, text: &str, known: &Known) -> Option<String> {
     let entry = desktop_entry::parse(text);
     if entry.hidden {
@@ -166,7 +163,7 @@ impl Cleaner for Launchers {
             for path in desktop_files(&dir) {
                 let reason = match fs::read_to_string(&path) {
                     Ok(text) => broken(cx, &text, &known),
-                    // Only a dangling symlink is judged; other read errors are left alone.
+                    // only a dangling symlink is judged, other read errors are left alone
                     Err(_) if !path.exists() => Some("broken symlink".into()),
                     Err(_) => None,
                 };

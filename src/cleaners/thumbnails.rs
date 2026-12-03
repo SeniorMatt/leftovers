@@ -1,4 +1,4 @@
-//! `thumbnails`: the freedesktop thumbnail cache. Regenerable, deleted permanently.
+//! `thumbnails`: freedesktop thumbnail cache, regenerable, deleted for good
 
 use anyhow::Result;
 

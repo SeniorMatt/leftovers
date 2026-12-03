@@ -1,9 +1,6 @@
-//! Provider: config file names declared by installed KConfig-based (KDE) software.
-//!
-//! KDE apps and Plasma modules install `config.kcfg/*.kcfg` schemas under the XDG data dirs;
-//! each names the file it stores settings in (`<kcfgfile name="kxkbrc"/>`). Those names are what
-//! appear in `~/.config` (`kxkbrc`, `kdeglobals`, `powermanagementprofilesrc`, ...), even though no
-//! package or binary carries them. Absent on systems without KDE software, then simply skipped.
+//! config file names declared by installed KConfig (KDE) software
+//! `*.kcfg` schemas under the XDG data dirs name the file they store settings in (`<kcfgfile name="kxkbrc"/>`);
+//! those names appear in `~/.config` though no package carries them; skipped without KDE
 
 use std::fs;
 use std::path::PathBuf;
@@ -29,7 +26,7 @@ fn kcfg_dirs() -> Vec<PathBuf> {
         .collect()
 }
 
-/// Every `name="..."` value of `<kcfgfile ...>` elements in a .kcfg document.
+/// `name="..."` values of `<kcfgfile ...>` elements in a .kcfg document
 pub fn kcfgfile_names(xml: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut rest = xml;

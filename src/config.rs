@@ -1,10 +1,5 @@
-//! User configuration: `$XDG_CONFIG_HOME/leftovers/config.toml`.
-//!
-//! ```toml
-//! journal_size = "500M"
-//! keep = ["/home/me/.config/precious"]
-//! ```
-//! A missing file means defaults. The file is rewritten (without comments) only by `leftovers ignore`.
+//! config.toml in `$XDG_CONFIG_HOME/leftovers`; a missing file means defaults
+//! only `leftovers ignore` rewrites it, and that drops comments
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -12,13 +7,12 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 
-/// Parsed configuration.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(default)]
 pub struct Config {
-    /// Target size for `journalctl --vacuum-size`.
+    /// target for `journalctl --vacuum-size`
     pub journal_size: String,
-    /// Paths (and everything below them) leftovers must never touch.
+    /// paths leftovers must never touch, nor anything below them
     pub keep: Vec<PathBuf>,
 }
 
@@ -32,7 +26,6 @@ impl Default for Config {
 }
 
 impl Config {
-    /// Load from `path`; a missing file yields defaults.
     pub fn load(path: &Path) -> Result<Config> {
         let text = match fs::read_to_string(path) {
             Ok(t) => t,
@@ -45,7 +38,6 @@ impl Config {
         Ok(cfg)
     }
 
-    /// Write the configuration to `path`, creating parent directories.
     pub fn save(&self, path: &Path) -> Result<()> {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
@@ -54,7 +46,7 @@ impl Config {
         fs::write(path, text).with_context(|| format!("writing {}", path.display()))
     }
 
-    /// Add `path` to the keep list. Returns false if it was already there.
+    /// false if it was already there
     pub fn add_keep(&mut self, path: PathBuf) -> bool {
         if self.keep.contains(&path) {
             return false;
@@ -64,7 +56,7 @@ impl Config {
     }
 }
 
-/// Accept only `<digits>[K|M|G|T]` so the value is safe as a `--vacuum-size=` argument.
+/// only `<digits>[K|M|G|T]`, so it is safe as a `--vacuum-size=` argument
 pub fn validate_journal_size(s: &str) -> Result<()> {
     let digits = s.trim_end_matches(['K', 'M', 'G', 'T']);
     if digits.is_empty()
@@ -76,7 +68,7 @@ pub fn validate_journal_size(s: &str) -> Result<()> {
     Ok(())
 }
 
-/// Make `path` absolute, canonical when it exists, lexically absolute otherwise.
+/// absolute, canonical when the path exists
 pub fn absolutize(path: &Path) -> Result<PathBuf> {
     if let Ok(c) = path.canonicalize() {
         return Ok(c);
@@ -88,7 +80,7 @@ pub fn absolutize(path: &Path) -> Result<PathBuf> {
             .context("getting current directory")?
             .join(path)
     };
-    // Resolve `.` and `..` lexically.
+    // resolve `.` and `..` by hand
     let mut out = PathBuf::new();
     for comp in abs.components() {
         match comp {
@@ -122,7 +114,7 @@ mod tests {
         assert!(!c.add_keep("/x/y".into()));
         c.save(&p).unwrap();
         assert_eq!(Config::load(&p).unwrap(), c);
-        // Keys from older versions (age_days) are ignored, not errors.
+        // keys from older versions (age_days) are ignored
         fs::write(&p, "age_days = 7\njournal_size = \"1G\"\n").unwrap();
         let c = Config::load(&p).unwrap();
         assert_eq!(c.journal_size, "1G");

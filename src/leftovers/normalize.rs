@@ -1,12 +1,9 @@
-//! Name normalization shared by entries and provider tokens.
-//!
-//! Rules: lowercase; drop one leading dot; drop one trailing `.conf`/`.ini`/`.json`/`.toml`/
-//! `.list` suffix, or an `rc` suffix when at least two characters remain; then remove every
-//! non-alphanumeric character.
+//! name normalization shared by entries and provider tokens
+//! lowercase; drop one leading dot; drop one trailing `.conf`/`.ini`/`.json`/`.toml`/
+//! `.list` suffix, or `rc` when two characters remain; then strip non-alphanumerics
 
 const SUFFIXES: [&str; 5] = [".conf", ".ini", ".json", ".toml", ".list"];
 
-/// Normalize a file, directory or token name for comparison.
 pub fn normalize(name: &str) -> String {
     let lower = name.to_lowercase();
     let mut s = lower.strip_prefix('.').unwrap_or(&lower);
@@ -30,8 +27,8 @@ pub fn normalize(name: &str) -> String {
     s.chars().filter(|c| c.is_alphanumeric()).collect()
 }
 
-/// Suffixes apps append to a name for state, stats or settings files (`dolphinstaterc`,
-/// `kactivitymanagerd-statsrc`, `kwinrc`). Longest first.
+/// suffixes apps add for state, stats or settings files (`dolphinstaterc`,
+/// `kactivitymanagerd-statsrc`, `kwinrc`), longest first
 const STATE_SUFFIXES: [&str; 6] = ["staterc", "statsrc", "history", "config", "state", "rc"];
 
 /// Cache/backup extensions that are noise in a name (`plasma_theme_x.kcache`, `foo.xbel.bak`).
@@ -48,16 +45,14 @@ fn strip_state_suffix(s: &str) -> &str {
     s
 }
 
-/// Extra normalized forms of a name that an app's name token may match EXACTLY, beyond
-/// [`normalize`]. Each comes with a short label for the reason column:
+/// extra normalized forms an app token may match exactly, beyond [`normalize`],
+/// each with a label for the reason column:
 ///
-/// * `state suffix`: the whole name with a state/settings suffix removed
-///   (`TelegramDesktopstaterc` -> `telegramdesktop`);
-/// * `first part`: the part before the first `-`, `_` or `.`, suffixes removed, at least 3 chars
+/// `state suffix`: whole name minus a state suffix (`TelegramDesktopstaterc` -> `telegramdesktop`)
+/// `first part`: before the first `-`, `_` or `.`, suffixes removed, at least 3 chars
 ///   (`kate-externaltoolspluginrc` -> `kate`, `kwinrc.bak-kiri` -> `kwin`,
 ///   `plasma_theme_default.kcache` -> `plasma`);
-/// * `reverse-DNS id`: the last component of a reverse-DNS name
-///   (`UserFeedback.org.kde.dolphin` -> `dolphin`).
+/// `reverse-DNS id`: last component of a reverse-DNS name (`UserFeedback.org.kde.dolphin` -> `dolphin`)
 pub fn stems(name: &str) -> Vec<(String, &'static str)> {
     let lower = name.to_lowercase();
     let mut s: &str = lower.strip_prefix('.').unwrap_or(&lower);
@@ -140,7 +135,7 @@ mod tests {
         assert!(has("xdg-desktop-portal-kdestaterc", "xdgdesktopportalkde"));
         assert!(has(".zsh_history", "zsh"));
         assert!(has(".gitconfig", "git"));
-        // Two-letter first parts are not used.
+        // two-letter first parts are not used
         assert!(!has("qt-libadwaita", "qt"));
     }
 

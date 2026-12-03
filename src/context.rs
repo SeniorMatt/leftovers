@@ -1,5 +1,4 @@
-//! Runtime context: resolved directories, configuration, output settings, a cached `which`,
-//! and the single command runner every external command goes through.
+//! dirs, config, output settings, a cached `which`, and the one runner every external command goes through
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -10,7 +9,6 @@ use anyhow::{anyhow, Context, Result};
 
 use crate::config::Config;
 
-/// Captured result of a read-only command.
 #[derive(Debug)]
 pub struct CmdOutput {
     pub success: bool,
@@ -18,7 +16,6 @@ pub struct CmdOutput {
     pub stderr: String,
 }
 
-/// Everything a provider or cleaner needs to know about the environment.
 pub struct Ctx {
     pub home: PathBuf,
     pub config_home: PathBuf,
@@ -29,14 +26,14 @@ pub struct Ctx {
     pub verbose: u8,
     pub quiet: bool,
     pub color: bool,
-    /// Mutating commands are printed instead of executed.
+    /// dry-run: mutating commands are printed, not run
     pub dry_run: bool,
-    /// Also scan dotfiles directly in `$HOME`.
+    /// also scan dotfiles directly in `$HOME`
     pub scan_home: bool,
     which_cache: RefCell<HashMap<String, Option<PathBuf>>>,
 }
 
-/// Value of an XDG variable if set to an absolute path, else `home/<default>`.
+/// an XDG var if set to an absolute path, else `home/<default>`
 fn xdg(var: &str, home: &Path, default: &str) -> PathBuf {
     match std::env::var_os(var) {
         Some(v) if Path::new(&v).is_absolute() => PathBuf::from(v),
@@ -45,7 +42,6 @@ fn xdg(var: &str, home: &Path, default: &str) -> PathBuf {
 }
 
 impl Ctx {
-    /// Build from the process environment (`$HOME`, `$XDG_*`).
     pub fn from_env(config: Config) -> Result<Ctx> {
         let home = std::env::var_os("HOME")
             .map(PathBuf::from)
@@ -60,7 +56,7 @@ impl Ctx {
         Ok(cx)
     }
 
-    /// Context with standard XDG defaults below `home` (ignores the environment).
+    /// standard XDG defaults under `home`, ignores the environment
     pub fn with_home(home: PathBuf) -> Ctx {
         Ctx {
             config_home: home.join(".config"),
@@ -78,12 +74,11 @@ impl Ctx {
         }
     }
 
-    /// Where the user's config file lives.
     pub fn config_path(&self) -> PathBuf {
         self.config_home.join("leftovers").join("config.toml")
     }
 
-    /// The four XDG base directories plus their usual parents; never removable themselves.
+    /// the XDG base dirs and their usual parents; never removable themselves
     pub fn protected_dirs(&self) -> Vec<PathBuf> {
         let mut v = vec![
             self.config_home.clone(),
@@ -101,7 +96,6 @@ impl Ctx {
         v
     }
 
-    /// Find `name` on `$PATH` (cached).
     pub fn which(&self, name: &str) -> Option<PathBuf> {
         if let Some(hit) = self.which_cache.borrow().get(name) {
             return hit.clone();
@@ -117,20 +111,18 @@ impl Ctx {
         found
     }
 
-    /// Whether `name` is on `$PATH`.
     pub fn has(&self, name: &str) -> bool {
         self.which(name).is_some()
     }
 
-    /// Log a message to stderr when verbosity is at least `level`.
     pub fn log(&self, level: u8, msg: impl AsRef<str>) {
         if self.verbose >= level {
             eprintln!("{}", msg.as_ref());
         }
     }
 
-    /// Run a read-only command and capture its output (locale forced to C).
-    /// Errors only when the program cannot be started; check `success` for the exit status.
+    /// read-only command, output captured, locale forced to C
+    /// errors only when it cannot start; check `success` for the exit status
     pub fn run(&self, argv: &[&str]) -> Result<CmdOutput> {
         let (prog, args) = argv.split_first().ok_or_else(|| anyhow!("empty command"))?;
         self.log(1, format!("+ {}", argv.join(" ")));
@@ -147,7 +139,7 @@ impl Ctx {
         })
     }
 
-    /// Like [`Ctx::run`] but a non-zero exit is an error carrying stderr.
+    /// like [`Ctx::run`] but a non-zero exit is an error with stderr
     pub fn run_ok(&self, argv: &[&str]) -> Result<String> {
         let out = self.run(argv)?;
         if out.success {
@@ -161,8 +153,8 @@ impl Ctx {
         }
     }
 
-    /// Run a state-changing command with inherited stdio (so `sudo` can prompt).
-    /// In dry-run mode the command is printed and not executed.
+    /// state-changing command with inherited stdio so `sudo` can prompt
+    /// dry-run only prints it
     pub fn run_mutating(&self, argv: &[String]) -> Result<()> {
         let (prog, args) = argv.split_first().ok_or_else(|| anyhow!("empty command"))?;
         if self.dry_run {

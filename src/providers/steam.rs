@@ -1,8 +1,6 @@
-//! Provider: games and tools installed through Steam (native or Flatpak, every library).
-//!
-//! Each `appmanifest_<id>.acf` gives the game's `name` ("Stardew Valley") and `installdir`;
-//! games often keep settings and saves in `~/.config/<Name>` or `~/.local/share/<Name>`
-//! (`StardewValley`), which these tokens match after normalization.
+//! games and tools installed through Steam (native or Flatpak, every library)
+//! an `appmanifest_<id>.acf` gives `name` ("Stardew Valley") and `installdir`;
+//! saves and settings often sit in `~/.config/<Name>` or `~/.local/share/<Name>` (`StardewValley`)
 
 use std::fs;
 
@@ -16,7 +14,6 @@ pub struct Steam;
 
 const ID: &str = "steam";
 
-/// `name` and `installdir` of one app manifest.
 pub fn manifest_names(text: &str) -> Vec<String> {
     let Ok(root) = vdf::parse(text) else {
         return Vec::new();

@@ -1,7 +1,6 @@
-//! Provider: system-wide defaults in `$XDG_CONFIG_DIRS` (default `/etc/xdg`).
-//!
-//! When the system ships a default called `kdeglobals` or `foo.conf` in `/etc/xdg`, a user copy
-//! of the same name in `~/.config` is that software's settings, whatever package it came from.
+//! system defaults in `$XDG_CONFIG_DIRS` (default `/etc/xdg`)
+//! a user file in `~/.config` named like a default there (`kdeglobals`, `foo.conf`)
+//! is that software's settings, whatever package it came from
 
 use std::fs;
 use std::path::PathBuf;

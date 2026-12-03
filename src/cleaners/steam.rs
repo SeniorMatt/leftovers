@@ -1,5 +1,4 @@
-//! `steam`: shader caches and Proton prefixes (`compatdata`) of games that are not installed
-//! in any Steam library (native or Flatpak Steam, any number of library folders).
+//! `steam`: shader caches and Proton prefixes (`compatdata`) of games not installed in any Steam library
 
 use std::fs;
 

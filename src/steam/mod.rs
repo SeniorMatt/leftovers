@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use crate::context::Ctx;
 
-/// Existing Steam roots (native and Flatpak), deduplicated by canonical path.
+/// existing roots (native and Flatpak), deduped by canonical path
 pub fn roots(cx: &Ctx) -> Vec<PathBuf> {
     let candidates = [
         cx.home.join(".steam/steam"),
@@ -25,8 +25,8 @@ pub fn roots(cx: &Ctx) -> Vec<PathBuf> {
         .collect()
 }
 
-/// All library folders (roots plus those listed in `libraryfolders.vdf`) and whether every
-/// listed library was reachable. Warnings are appended to `warnings`.
+/// library folders (roots plus `libraryfolders.vdf`) and whether every listed one was reachable;
+/// warnings go to `warnings`
 pub fn libraries(cx: &Ctx, roots: &[PathBuf], warnings: &mut Vec<String>) -> (Vec<PathBuf>, bool) {
     let mut libs: Vec<PathBuf> = Vec::new();
     let mut complete = true;
@@ -68,7 +68,6 @@ pub fn libraries(cx: &Ctx, roots: &[PathBuf], warnings: &mut Vec<String>) -> (Ve
     (libs, complete)
 }
 
-/// App ids that have an `appmanifest_<id>.acf` in any library.
 pub fn installed_ids(libs: &[PathBuf]) -> HashSet<String> {
     let mut ids = HashSet::new();
     for lib in libs {

@@ -1,5 +1,5 @@
-//! `leftovers`: config/data/state/cache entries that no installed software accounts for.
-//! See `crate::leftovers` for the matching rules.
+//! `leftovers`: config/data/state/cache entries no installed software accounts for
+//! matching rules are in `crate::leftovers`
 
 use anyhow::Result;
 

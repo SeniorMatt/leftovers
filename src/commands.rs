@@ -1,4 +1,4 @@
-//! Implementation of the subcommands.
+//! the subcommands
 
 use std::path::Path;
 
@@ -14,7 +14,7 @@ use crate::leftovers::normalize::normalize;
 use crate::providers;
 use crate::ui::{self, paint, Tone};
 
-/// Resolve cleaner ids (empty = all). Unknown ids are a usage error (exit 2).
+/// unknown ids are a usage error (exit 2)
 pub fn select(ids: &[String]) -> (Vec<Box<dyn Cleaner>>, bool) {
     let all = cleaners::all();
     if ids.is_empty() {
@@ -47,7 +47,7 @@ pub fn select(ids: &[String]) -> (Vec<Box<dyn Cleaner>>, bool) {
     (picked, true)
 }
 
-/// `leftovers scan`. Returns true if any cleaner failed.
+/// true if any cleaner failed
 pub fn scan(cx: &Ctx, ids: &[String]) -> bool {
     let (list, explicit) = select(ids);
     let mut failed = false;
@@ -72,7 +72,7 @@ pub fn scan(cx: &Ctx, ids: &[String]) -> bool {
     failed
 }
 
-/// `leftovers clean`. Returns true if anything failed.
+/// true if anything failed
 pub fn clean(cx: &Ctx, ids: &[String], opts: &CleanOpts) -> Result<bool> {
     if !opts.yes && !opts.dry_run && !ui::stdin_is_tty() {
         bail!("stdin is not a terminal: use -y to accept defaults or -n to preview");
@@ -135,7 +135,6 @@ pub fn clean(cx: &Ctx, ids: &[String], opts: &CleanOpts) -> Result<bool> {
     Ok(failed)
 }
 
-/// `leftovers list`.
 pub fn list(cx: &Ctx) {
     let row = |kind: &str, id: &str, det: providers::Detection, desc: &str| {
         let (mark, tone) = if det.is_found() {
@@ -161,7 +160,6 @@ pub fn list(cx: &Ctx) {
     }
 }
 
-/// `leftovers explain`.
 pub fn explain(cx: &Ctx, path: &Path) -> Result<()> {
     let abs = absolutize(path)?;
     let name = abs
@@ -233,7 +231,6 @@ pub fn explain(cx: &Ctx, path: &Path) -> Result<()> {
     Ok(())
 }
 
-/// `leftovers ignore`.
 pub fn ignore(cx: &Ctx, path: &Path) -> Result<()> {
     let abs = absolutize(path)?;
     let file = cx.config_path();

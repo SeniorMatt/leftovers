@@ -1,5 +1,4 @@
-//! `journal`: systemd journal disk usage, vacuumed to the configured size
-//! (`sudo journalctl --vacuum-size=<size>`).
+//! `journal`: systemd journal, vacuumed with `sudo journalctl --vacuum-size=<size>`
 
 use anyhow::Result;
 
@@ -10,7 +9,7 @@ use crate::item::{Batch, Item, Report};
 
 pub struct Journal;
 
-/// Parse "Archived and active journals take up 1.2G in the file system." into bytes.
+/// bytes from "Archived and active journals take up 1.2G in the file system."
 pub fn parse_disk_usage(text: &str) -> Option<u64> {
     let rest = text.split("take up ").nth(1)?;
     parse_human_size(rest.split_whitespace().next()?)

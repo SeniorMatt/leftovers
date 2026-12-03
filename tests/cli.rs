@@ -1,5 +1,5 @@
-//! Integration tests: run the binary against a fake HOME with XDG_* set and an empty PATH
-//! (so no external inventory tools interfere).
+//! integration tests: run the binary against a fake HOME with XDG_* set and an empty PATH
+//! so no external inventory tools interfere
 
 use std::fs::{self, File};
 use std::path::Path;
@@ -80,7 +80,7 @@ fn scan_classifies_entries() {
         line(&out, "oldzzqxlauncher").contains("unsure")
             && line(&out, "oldzzqxlauncher").contains("partial")
     );
-    // In-use entries are hidden without -v.
+    // in-use entries are hidden without -v
     assert!(!out.lines().any(|l| l.contains("zzqxicon")), "{out}");
     let (out, _) = leftovers(d.path(), &["-v", "scan", "leftovers"]);
     assert!(line(&out, "zzqxicon").contains("in-use"));
@@ -147,10 +147,10 @@ fn home_dotfiles_are_never_auto_selected() {
     let h = d.path();
     fs::write(h.join(".zzqxoldtoolrc"), "x").unwrap();
     set_age(&h.join(".zzqxoldtoolrc"), 400);
-    // Shown as likely in the report...
+    // shown as likely in the report...
     let (out, ok) = leftovers(h, &["scan", "leftovers"]);
     assert!(ok && out.contains(".zzqxoldtoolrc"), "{out}");
-    // ...but -y never takes it; XDG leftovers still go.
+    // ...but -y never takes it; XDG leftovers still go
     let (out, ok) = leftovers(h, &["clean", "-n", "-y", "leftovers"]);
     assert!(ok, "{out}");
     assert!(
@@ -181,9 +181,9 @@ fn name_parts_count_as_in_use() {
 fn claimed_paths_and_git_repos_are_not_leftovers() {
     let d = fixture();
     let h = d.path();
-    // ~/.nuget/packages is a devcache entry: ~/.nuget must not be offered by leftovers.
+    // ~/.nuget/packages is a devcache entry, so ~/.nuget must not be offered by leftovers
     fs::create_dir_all(h.join(".nuget/packages")).unwrap();
-    // A git repository is the user's own data.
+    // a git repository is the user's own data
     fs::create_dir_all(h.join(".dotfiles/.git")).unwrap();
     for n in [".nuget/packages", ".nuget", ".dotfiles/.git", ".dotfiles"] {
         set_age(&h.join(n), 400);

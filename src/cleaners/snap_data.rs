@@ -1,5 +1,4 @@
-//! `snap-data`: `~/snap/<name>` folders of snaps that are no longer installed.
-//! Same idea as `flatpak-data`. Without snapd every folder there is left over.
+//! `snap-data`: `~/snap/<name>` folders of snaps no longer installed; without snapd every folder is left over
 
 use std::collections::HashSet;
 use std::fs;

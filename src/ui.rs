@@ -1,5 +1,4 @@
-//! Shared presentation and execution: report tables, interactive prompts, and running the
-//! actions (trash / delete / command) that cleaners decide on.
+//! report tables, prompts, and running the actions cleaners decide on
 
 use std::io::IsTerminal;
 use std::path::Path;
@@ -13,7 +12,6 @@ use crate::context::Ctx;
 use crate::fsutil::{self, human};
 use crate::item::{Action, Class, CleanOpts, Item, Outcome, Report};
 
-/// Semantic colours.
 #[derive(Clone, Copy)]
 pub enum Tone {
     Good,
@@ -23,7 +21,7 @@ pub enum Tone {
     Bold,
 }
 
-/// Colourise `s` when colour is enabled (apply padding BEFORE calling this).
+/// colour only when enabled (pad BEFORE calling this)
 pub fn paint(cx: &Ctx, tone: Tone, s: &str) -> String {
     if !cx.color {
         return s.to_string();
@@ -37,7 +35,6 @@ pub fn paint(cx: &Ctx, tone: Tone, s: &str) -> String {
     }
 }
 
-/// Replace a leading `$HOME` with `~` for display.
 pub fn shorten(cx: &Ctx, p: &Path) -> String {
     match p.strip_prefix(&cx.home) {
         Ok(rest) if rest.as_os_str().is_empty() => "~".into(),
@@ -68,8 +65,7 @@ fn size_cell(size: u64) -> String {
     }
 }
 
-/// Print one cleaner's table: size, age, class, target, reason; largest first. In-use rows
-/// are hidden unless verbose.
+/// one cleaner's table, largest first; in-use rows only with -v
 pub fn print_report(cx: &Ctx, id: &str, description: &str, report: &Report) {
     let mut items: Vec<&Item> = report
         .items
@@ -132,13 +128,12 @@ pub fn print_report(cx: &Ctx, id: &str, description: &str, report: &Report) {
     }
 }
 
-/// Whether stdin is interactive.
 pub fn stdin_is_tty() -> bool {
     std::io::stdin().is_terminal()
 }
 
-/// Default executor behind `Cleaner::clean`: pick what to act on (prompting unless `-y`/`-n`),
-/// then run it. Failures of single items are reported and counted, not fatal.
+/// default `Cleaner::clean`: pick items (prompt unless `-y`/`-n`), then run them;
+/// a failing item is reported and counted, not fatal
 pub fn execute(
     cx: &Ctx,
     id: &str,

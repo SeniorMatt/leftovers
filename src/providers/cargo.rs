@@ -1,4 +1,4 @@
-//! Provider: crates installed with `cargo install` (crate names and their binaries).
+//! crates from `cargo install` (crate names and their binaries)
 
 use anyhow::Result;
 

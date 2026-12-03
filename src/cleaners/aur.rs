@@ -1,4 +1,4 @@
-//! `aur`: build/clone caches of every installed AUR helper. Regenerable, deleted permanently.
+//! `aur`: build/clone caches of installed AUR helpers, regenerable, deleted for good
 
 use std::path::PathBuf;
 
@@ -11,7 +11,7 @@ use crate::item::{Class, Item, Report};
 
 pub struct Aur;
 
-/// Known helpers: (name, binary, cache directories relative to `$XDG_CACHE_HOME` or absolute).
+/// (name, binary, cache dirs relative to `$XDG_CACHE_HOME` or absolute)
 const HELPERS: &[(&str, &str, &[&str])] = &[
     ("paru", "paru", &["paru/clone"]),
     ("yay", "yay", &["yay"]),

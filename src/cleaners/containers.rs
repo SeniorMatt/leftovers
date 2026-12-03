@@ -12,7 +12,7 @@ pub struct Containers;
 const TOOLS: [&str; 2] = ["docker", "podman"];
 const FORMAT: &str = "{{.Type}}|{{.Size}}|{{.Reclaimable}}";
 
-/// Run `<tool> system df`; Err(reason) when the tool or its daemon is unavailable.
+/// `<tool> system df`; `Err(reason)` when the tool or its daemon is unavailable
 fn df(cx: &Ctx, tool: &str) -> Result<String, String> {
     if !cx.has(tool) {
         return Err(format!("{tool} not found in PATH"));

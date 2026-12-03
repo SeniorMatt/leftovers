@@ -1,7 +1,5 @@
-//! Inventory providers: each reports what is installed as name tokens.
-//!
-//! To add a provider: create `src/providers/<name>.rs` implementing [`Provider`], declare the
-//! module below and add one line to [`all`].
+//! inventory providers: each reports what is installed as name tokens
+//! to add one: a file in `src/providers/` implementing [`Provider`], a `mod` line below, one line in [`all`]
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -23,12 +21,11 @@ pub mod snap;
 pub mod steam;
 pub mod xdg_system;
 
-/// Whether a provider or cleaner can work on this machine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Detection {
-    /// Available; the text says what was found.
+    /// available; the text says what was found
     Found(String),
-    /// Unavailable; the text says why.
+    /// unavailable; the text says why
     Missing(String),
 }
 
@@ -44,14 +41,14 @@ impl Detection {
     }
 }
 
-/// Normalized tokens, each remembering which providers contributed it.
+/// normalized tokens, each remembering its providers
 #[derive(Default, Debug)]
 pub struct TokenSet {
     map: BTreeMap<String, BTreeSet<&'static str>>,
 }
 
 impl TokenSet {
-    /// Normalize `raw` and record it for `provider` (single-character tokens are ignored).
+    /// normalize `raw` for `provider`; single-character tokens are dropped
     pub fn add(&mut self, raw: &str, provider: &'static str) {
         let n = normalize(raw);
         if n.chars().count() >= 2 {
@@ -59,7 +56,6 @@ impl TokenSet {
         }
     }
 
-    /// Providers that contributed exactly this normalized token.
     pub fn exact(&self, norm: &str) -> Option<&BTreeSet<&'static str>> {
         self.map.get(norm)
     }
@@ -73,14 +69,12 @@ impl TokenSet {
     }
 }
 
-/// A source of installed-software names.
 pub trait Provider {
     fn id(&self) -> &'static str;
     fn detect(&self, cx: &Ctx) -> Detection;
     fn tokens(&self, cx: &Ctx) -> Result<TokenSet>;
 }
 
-/// Every provider. Adding support for a new package source = one file + one line here.
 pub fn all() -> Vec<Box<dyn Provider>> {
     vec![
         Box::new(pacman::Pacman),
@@ -98,7 +92,7 @@ pub fn all() -> Vec<Box<dyn Provider>> {
     ]
 }
 
-/// Merge the tokens of every detected provider; failures are logged, never fatal.
+/// failures are logged, never fatal
 pub fn build_tokens(cx: &Ctx) -> TokenSet {
     let mut set = TokenSet::default();
     for p in all() {

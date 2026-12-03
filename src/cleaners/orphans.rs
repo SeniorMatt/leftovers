@@ -1,5 +1,4 @@
-//! `orphans`: packages installed as dependencies that nothing needs any more.
-//! Listed first, then removed in one `sudo pacman -Rns` batch.
+//! `orphans`: dependency packages nothing needs any more, removed in one `sudo pacman -Rns`
 
 use anyhow::Result;
 
@@ -10,7 +9,7 @@ use crate::item::{Batch, CleanOpts, Item, Outcome, Report};
 
 pub struct Orphans;
 
-/// Parse `pacman -Qi` output (run with `LC_ALL=C`) into `(name, installed size in bytes)`.
+/// `pacman -Qi` output (run with `LC_ALL=C`) as `(name, installed size in bytes)`
 pub fn parse_qi(text: &str) -> Vec<(String, u64)> {
     let mut out = Vec::new();
     for block in text.split("\n\n") {
@@ -51,7 +50,7 @@ impl Cleaner for Orphans {
 
     fn scan(&self, cx: &Ctx) -> Result<Report> {
         let mut report = Report::default();
-        // Exit status 1 simply means "no orphans".
+        // exit status 1 just means no orphans
         let list = cx.run(&["pacman", "-Qtdq"])?;
         let names: Vec<&str> = list
             .stdout
@@ -82,7 +81,7 @@ impl Cleaner for Orphans {
         Ok(report)
     }
 
-    /// With `-y` pacman's own prompt is suppressed too; interactively it stays as a second look.
+    /// with `-y` pacman's own prompt is off too; interactively it stays as a second look
     fn clean(&self, cx: &Ctx, report: &Report, opts: &CleanOpts) -> Result<Outcome> {
         let mut report = report.clone();
         if opts.yes {

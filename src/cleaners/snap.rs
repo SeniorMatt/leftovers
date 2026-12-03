@@ -8,7 +8,7 @@ use crate::item::{Class, Item, Report};
 
 pub struct Snap;
 
-/// Parse `snap list --all`: `(name, revision)` for rows noted "disabled".
+/// `(name, revision)` for rows noted "disabled" in `snap list --all`
 pub fn parse_disabled(text: &str) -> Vec<(String, String)> {
     text.lines()
         .skip(1)

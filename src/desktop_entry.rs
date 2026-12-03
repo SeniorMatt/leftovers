@@ -1,17 +1,15 @@
-//! Minimal parser for freedesktop `.desktop` files: only what leftover detection needs.
+//! minimal `.desktop` parser, only what leftover detection needs
 
-/// Selected keys of the `[Desktop Entry]` group.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct DesktopEntry {
     pub exec: Option<String>,
     pub icon: Option<String>,
     pub wm_class: Option<String>,
     pub try_exec: Option<String>,
-    /// `Hidden=true`: the entry deliberately masks another one (e.g. a disabled autostart).
+    /// `Hidden=true`: masks another entry (e.g. a disabled autostart)
     pub hidden: bool,
 }
 
-/// Parse the `[Desktop Entry]` group; other groups and localized keys are ignored.
 pub fn parse(text: &str) -> DesktopEntry {
     let mut e = DesktopEntry::default();
     let mut in_main = false;
@@ -43,7 +41,7 @@ pub fn parse(text: &str) -> DesktopEntry {
     e
 }
 
-/// Split an `Exec` value on whitespace, honouring simple double and single quotes.
+/// split an `Exec` value on whitespace, simple quotes honoured
 pub fn split_exec(exec: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
@@ -70,9 +68,8 @@ fn base(s: &str) -> String {
     s.rsplit('/').next().unwrap_or(s).to_string()
 }
 
-/// The program name an `Exec` line launches: the basename of the command, skipping `env`
-/// and `VAR=value` prefixes. For `flatpak run` the `--command=` value is used; for `snap run`
-/// the snap name. Shell wrappers yield `None`.
+/// program an `Exec` launches: basename of the command, skipping `env` and `VAR=value`;
+/// `flatpak run` gives the `--command=` value, `snap run` the snap name, shell wrappers `None`
 pub fn exec_command(exec: &str) -> Option<String> {
     let parts = split_exec(exec);
     let mut it = parts.iter().peekable();
