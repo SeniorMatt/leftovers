@@ -51,6 +51,7 @@ pub fn select(ids: &[String]) -> (Vec<Box<dyn Cleaner>>, bool) {
 pub fn scan(cx: &Ctx, ids: &[String]) -> bool {
     let (list, explicit) = select(ids);
     let mut failed = false;
+    let mut shown = Vec::new();
     for c in list {
         let det = c.detect(cx);
         if !det.is_found() {
@@ -62,13 +63,14 @@ pub fn scan(cx: &Ctx, ids: &[String]) -> bool {
             continue;
         }
         match c.scan(cx) {
-            Ok(r) => ui::print_report(cx, c.id(), c.description(), &r),
+            Ok(r) => shown.push((c.id(), ui::print_report(cx, c.id(), c.mode(), &r))),
             Err(e) => {
                 failed = true;
                 eprintln!("leftovers: {}: {e:#}", c.id());
             }
         }
     }
+    ui::print_footer(cx, &shown);
     failed
 }
 
@@ -98,7 +100,7 @@ pub fn clean(cx: &Ctx, ids: &[String], opts: &CleanOpts) -> Result<bool> {
                 continue;
             }
         };
-        ui::print_report(cx, c.id(), c.description(), &report);
+        ui::print_report(cx, c.id(), c.mode(), &report);
         match c.clean(cx, &report, opts) {
             Ok(o) => {
                 failed |= o.failed > 0;
@@ -114,22 +116,23 @@ pub fn clean(cx: &Ctx, ids: &[String], opts: &CleanOpts) -> Result<bool> {
     }
     if !cx.quiet {
         let verb = if opts.dry_run { "would free" } else { "freed" };
-        println!("{}", paint(cx, Tone::Bold, "== summary"));
+        let total: u64 = summary.iter().map(|(_, o)| o.freed).sum();
+        let failed_n: usize = summary.iter().map(|(_, o)| o.failed).sum();
         if summary.is_empty() {
-            println!("  nothing done");
-        }
-        let mut total = 0;
-        for (id, o) in &summary {
-            total += o.freed;
-            let extra = if o.failed > 0 {
-                format!(" ({} failed)", o.failed)
-            } else {
-                String::new()
-            };
-            println!("  {id:<14} {verb} {}{extra}", human(o.freed));
-        }
-        if summary.len() > 1 {
-            println!("  {:<14} {verb} {}", "total", human(total));
+            println!("nothing done");
+        } else {
+            let parts: Vec<String> = summary
+                .iter()
+                .map(|(id, o)| format!("{id} {}", human(o.freed)))
+                .collect();
+            let mut line = format!("{verb} {}", human(total));
+            if summary.len() > 1 {
+                line.push_str(&format!(" ({})", parts.join(", ")));
+            }
+            if failed_n > 0 {
+                line.push_str(&format!(", {failed_n} failed"));
+            }
+            println!("{}", paint(cx, Tone::Bold, &line));
         }
     }
     Ok(failed)

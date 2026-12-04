@@ -16,7 +16,6 @@ use crate::item::{Action, Class, CleanOpts, Item, Outcome, Report};
 pub enum Tone {
     Good,
     Warn,
-    Info,
     Dim,
     Bold,
 }
@@ -29,7 +28,6 @@ pub fn paint(cx: &Ctx, tone: Tone, s: &str) -> String {
     match tone {
         Tone::Good => s.green().to_string(),
         Tone::Warn => s.yellow().to_string(),
-        Tone::Info => s.cyan().to_string(),
         Tone::Dim => s.dimmed().to_string(),
         Tone::Bold => s.bold().to_string(),
     }
@@ -49,14 +47,6 @@ fn display_target(cx: &Ctx, item: &Item) -> String {
         .map_or_else(|| item.target.clone(), |p| shorten(cx, p))
 }
 
-fn class_label(item: &Item) -> &'static str {
-    if item.kept {
-        "kept"
-    } else {
-        item.class.label()
-    }
-}
-
 fn size_cell(size: u64) -> String {
     if size == 0 {
         "-".into()
@@ -65,66 +55,159 @@ fn size_cell(size: u64) -> String {
     }
 }
 
-/// one cleaner's table, largest first; in-use rows only with -v
-pub fn print_report(cx: &Ctx, id: &str, description: &str, report: &Report) {
+/// what a cleaner's section came to, for the footer of `scan`
+pub enum Shown {
+    /// nothing to do
+    Nothing,
+    /// report-only cleaner: (name, size) of what it measured
+    Info(Vec<(String, u64)>),
+    /// listed: bytes that can go, and how many entries need a look first
+    Listed { free: u64, check: usize },
+}
+
+/// one cleaner's section: like du, size first, biggest first. hints only where you need to act
+pub fn print_report(cx: &Ctx, id: &str, mode: Mode, report: &Report) -> Shown {
     let mut items: Vec<&Item> = report
         .items
         .iter()
         .filter(|i| cx.verbose > 0 || i.class != Class::InUse || i.kept)
         .collect();
     items.sort_by(|a, b| b.size.cmp(&a.size).then_with(|| a.target.cmp(&b.target)));
-    if cx.quiet && items.is_empty() && report.batches.is_empty() {
-        return;
-    }
-    println!(
-        "{}",
-        paint(cx, Tone::Bold, &format!("== {id}: {description}"))
-    );
-    if items.is_empty() && report.batches.is_empty() {
-        println!("  nothing found");
-    }
-    let targets: Vec<String> = items.iter().map(|i| display_target(cx, i)).collect();
-    let width = targets
-        .iter()
-        .map(|t| t.chars().count())
-        .max()
-        .unwrap_or(0)
-        .min(70);
-    for (item, target) in items.iter().zip(&targets) {
-        let age = item.age_days.map_or("-".to_string(), |d| format!("{d}d"));
-        let tone = match (item.kept, item.class) {
-            (true, _) => Tone::Info,
-            (_, Class::Likely) => Tone::Good,
-            (_, Class::Unsure) => Tone::Warn,
-            _ => Tone::Dim,
+    let todo = items.iter().any(|i| i.actionable()) || !report.batches.is_empty();
+    if !todo && cx.verbose == 0 {
+        return if mode == Mode::Report {
+            Shown::Info(items.iter().map(|i| (i.target.clone(), i.size)).collect())
+        } else {
+            Shown::Nothing
         };
-        println!(
-            "  {:>10} {:>6}  {}  {:<width$}  {}",
-            if item.path.is_some() {
-                human(item.size)
-            } else {
-                size_cell(item.size)
-            },
-            age,
-            paint(cx, tone, &format!("{:<6}", class_label(item))),
-            target,
-            paint(cx, Tone::Dim, &item.reason),
-        );
     }
-    for b in &report.batches {
-        println!(
-            "  {}",
-            paint(cx, Tone::Info, &format!("action: {}", b.argv.join(" ")))
-        );
-    }
-    if !cx.quiet {
-        for n in &report.notes {
-            println!("  note: {n}");
+    let check = |i: &Item| i.actionable() && (i.class == Class::Unsure || i.manual_only);
+    let free: u64 = items
+        .iter()
+        .filter(|i| i.actionable() && !check(i))
+        .map(|i| i.size)
+        .sum::<u64>()
+        + report.batches.iter().map(|b| b.size).sum::<u64>();
+    let n_check = items.iter().filter(|i| check(i)).count();
+
+    let head = if free > 0 { human(free) } else { String::new() };
+    println!(
+        "{}  {}",
+        paint(cx, Tone::Bold, id),
+        paint(cx, Tone::Dim, &head)
+    );
+    for item in &items {
+        let target = display_target(cx, item);
+        let hint = if item.kept {
+            Some("kept".to_string())
+        } else if item.class == Class::InUse {
+            Some(format!("in use: {}", item.reason))
+        } else if item.class == Class::Unsure {
+            Some(format!("check: {}", item.reason))
+        } else if item.manual_only {
+            Some("tick by hand".to_string())
+        } else if !item.actionable() || cx.verbose > 0 {
+            Some(item.reason.clone())
+        } else {
+            None
+        };
+        let target = match (item.kept, item.class) {
+            (false, Class::Unsure) => paint(cx, Tone::Warn, &target),
+            (_, Class::InUse) | (true, _) => paint(cx, Tone::Dim, &target),
+            _ => target,
+        };
+        let size = if item.size == 0 && item.path.is_none() {
+            "-".to_string()
+        } else {
+            human(item.size)
+        };
+        match hint {
+            Some(h) => println!(
+                "  {size:>10}  {target}  {}",
+                paint(cx, Tone::Dim, &format!("({h})"))
+            ),
+            None => println!("  {size:>10}  {target}"),
         }
     }
-    let total: u64 = items.iter().map(|i| i.size).sum();
-    if items.len() > 1 && total > 0 {
-        println!("  {} items, {}", items.len(), human(total));
+    for b in &report.batches {
+        let cmd = b.argv.join(" ");
+        let line = if cx.verbose > 0 {
+            format!("runs: {cmd}")
+        } else if b.argv.first().is_some_and(|a| a == "sudo") {
+            "needs sudo".to_string()
+        } else {
+            format!("runs: {cmd}")
+        };
+        println!(
+            "  {:>10}  {}",
+            "",
+            paint(cx, Tone::Dim, &format!("({line})"))
+        );
+    }
+    if cx.verbose > 0 {
+        for n in &report.notes {
+            println!("  {:>10}  {}", "", paint(cx, Tone::Dim, n));
+        }
+    }
+    println!();
+    Shown::Listed {
+        free,
+        check: n_check,
+    }
+}
+
+/// the end of `scan`: what was empty, what is only measured, and the total
+pub fn print_footer(cx: &Ctx, shown: &[(&str, Shown)]) {
+    let empty: Vec<&str> = shown
+        .iter()
+        .filter(|(_, s)| matches!(s, Shown::Nothing))
+        .map(|(id, _)| *id)
+        .collect();
+    let info: Vec<String> = shown
+        .iter()
+        .filter_map(|(_, s)| match s {
+            Shown::Info(v) => Some(v),
+            _ => None,
+        })
+        .flatten()
+        .filter(|(_, size)| *size > 0)
+        .map(|(name, size)| format!("{name} {}", human(*size)))
+        .collect();
+    let (free, check) = shown.iter().fold((0, 0), |(f, c), (_, s)| match s {
+        Shown::Listed { free, check } => (f + free, c + check),
+        _ => (f, c),
+    });
+    if !cx.quiet {
+        if !empty.is_empty() {
+            println!(
+                "{}",
+                paint(cx, Tone::Dim, &format!("nothing in: {}", empty.join(", ")))
+            );
+        }
+        if !info.is_empty() {
+            println!(
+                "{}",
+                paint(cx, Tone::Dim, &format!("not touched: {}", info.join(", ")))
+            );
+        }
+        if !empty.is_empty() || !info.is_empty() {
+            println!();
+        }
+    }
+    if free == 0 && check == 0 {
+        println!("all clean");
+        return;
+    }
+    let mut line = format!("{} can be freed", human(free));
+    if check > 0 {
+        line.push_str(&format!(", {check} to check by hand"));
+    }
+    println!("{}", paint(cx, Tone::Bold, &line));
+    if !cx.quiet {
+        println!(
+            "{}",
+            paint(cx, Tone::Dim, "run `leftovers clean` to choose")
+        );
     }
 }
 

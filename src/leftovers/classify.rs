@@ -246,7 +246,7 @@ pub fn classify(name: &str, tokens: &TokenSet) -> Classification {
     if CONTAINERS.contains(&name.to_lowercase().trim_start_matches('.')) {
         return Classification {
             class: Class::Unsure,
-            reason: "one folder per game/app inside: check them by hand".into(),
+            reason: "one folder per game inside".into(),
         };
     }
     if let Some(o) = owner(name, tokens) {

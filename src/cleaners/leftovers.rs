@@ -48,7 +48,8 @@ impl Cleaner for Leftovers {
         };
         if cx.scan_home {
             report.notes.push(
-                "$HOME dotfiles are never pre-selected: tick them by hand in `leftovers clean`".into(),
+                "$HOME dotfiles are never pre-selected: tick them by hand in `leftovers clean`"
+                    .into(),
             );
         }
         Ok(report)

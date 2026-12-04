@@ -71,19 +71,22 @@ fn scan_classifies_entries() {
     let d = fixture();
     let (out, ok) = leftovers(d.path(), &["scan", "leftovers"]);
     assert!(ok, "{out}");
-    assert!(line(&out, "oldgone").contains("likely") && line(&out, "oldgone").contains("no match"));
-    assert!(line(&out, "goneapprc").contains("likely"));
+    // likely entries are listed bare, unsure ones say why to check them
+    for n in ["oldgone", "goneapprc", "freshgone"] {
+        assert!(!line(&out, n).contains('('), "{out}");
+    }
     assert!(
-        line(&out, "freshgone").contains("likely") && line(&out, "freshgone").contains("no match")
+        line(&out, "oldzzqxlauncher").contains("check: partial"),
+        "{out}"
     );
     assert!(
-        line(&out, "oldzzqxlauncher").contains("unsure")
-            && line(&out, "oldzzqxlauncher").contains("partial")
+        line(&out, "to check by hand").contains("can be freed"),
+        "{out}"
     );
     // in-use entries are hidden without -v
     assert!(!out.lines().any(|l| l.contains("zzqxicon")), "{out}");
     let (out, _) = leftovers(d.path(), &["-v", "scan", "leftovers"]);
-    assert!(line(&out, "zzqxicon").contains("in-use"));
+    assert!(line(&out, "zzqxicon").contains("in use"));
 }
 
 #[test]
@@ -191,11 +194,11 @@ fn claimed_paths_and_git_repos_are_not_leftovers() {
     let (out, ok) = leftovers(h, &["-v", "scan", "leftovers"]);
     assert!(ok, "{out}");
     assert!(
-        line(&out, ".nuget").contains("in-use") && line(&out, ".nuget").contains("devcache"),
+        line(&out, ".nuget").contains("in use") && line(&out, ".nuget").contains("devcache"),
         "{out}"
     );
     assert!(
-        line(&out, ".dotfiles").contains("in-use") && line(&out, ".dotfiles").contains("git"),
+        line(&out, ".dotfiles").contains("in use") && line(&out, ".dotfiles").contains("git"),
         "{out}"
     );
 }

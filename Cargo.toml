@@ -1,6 +1,6 @@
 [package]
 name = "leftovers"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 description = "Finds what removed apps left behind on Arch and cleans it up"
 license = "MIT OR Apache-2.0"
