@@ -14,7 +14,7 @@ optdepends=(
   'snapd: snap cleaner'
 )
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('6eddfd1c61053606d6360ba27c081dac158d86a5d73cfd6a33487a0693bac6d9')
 options=('!lto' '!debug')
 
 prepare() {
