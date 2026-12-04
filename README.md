@@ -4,6 +4,14 @@ Cleans up Arch. Finds leftovers of apps you don't have anymore, orphaned package
 
 ## Install
 
+On Arch, build the package with makepkg:
+
+    git clone https://github.com/SeniorMatt/leftovers
+    cd leftovers/packaging
+    makepkg -si
+
+Anywhere else with Rust:
+
     cargo install --path .
 
 ## Usage
