@@ -35,7 +35,6 @@ pub enum Mode {
 
 pub trait Cleaner {
     fn id(&self) -> &'static str;
-    fn description(&self) -> &'static str;
     fn detect(&self, cx: &Ctx) -> Detection;
     fn scan(&self, cx: &Ctx) -> Result<Report>;
     /// paths this cleaner owns, so `leftovers` never offers them (or a parent) again;

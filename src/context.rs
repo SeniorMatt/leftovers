@@ -24,7 +24,6 @@ pub struct Ctx {
     pub cache_home: PathBuf,
     pub config: Config,
     pub verbose: u8,
-    pub quiet: bool,
     pub color: bool,
     /// dry-run: mutating commands are printed, not run
     pub dry_run: bool,
@@ -66,7 +65,6 @@ impl Ctx {
             home,
             config: Config::default(),
             verbose: 0,
-            quiet: false,
             color: false,
             dry_run: false,
             scan_home: false,
@@ -75,7 +73,7 @@ impl Ctx {
     }
 
     pub fn config_path(&self) -> PathBuf {
-        self.config_home.join("leftovers").join("config.toml")
+        self.config_home.join("leftovers").join("keep")
     }
 
     /// the XDG base dirs and their usual parents; never removable themselves

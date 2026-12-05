@@ -50,10 +50,6 @@ impl Cleaner for Containers {
         "containers"
     }
 
-    fn description(&self) -> &'static str {
-        "docker/podman disk usage (report only)"
-    }
-
     fn mode(&self) -> Mode {
         Mode::Report
     }

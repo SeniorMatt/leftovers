@@ -14,7 +14,6 @@ use crate::item::{Action, Class, CleanOpts, Item, Outcome, Report};
 
 #[derive(Clone, Copy)]
 pub enum Tone {
-    Good,
     Warn,
     Dim,
     Bold,
@@ -26,7 +25,6 @@ pub fn paint(cx: &Ctx, tone: Tone, s: &str) -> String {
         return s.to_string();
     }
     match tone {
-        Tone::Good => s.green().to_string(),
         Tone::Warn => s.yellow().to_string(),
         Tone::Dim => s.dimmed().to_string(),
         Tone::Bold => s.bold().to_string(),
@@ -177,7 +175,7 @@ pub fn print_footer(cx: &Ctx, shown: &[(&str, Shown)]) {
         Shown::Listed { free, check } => (f + free, c + check),
         _ => (f, c),
     });
-    if !cx.quiet {
+    {
         if !empty.is_empty() {
             println!(
                 "{}",
@@ -203,7 +201,7 @@ pub fn print_footer(cx: &Ctx, shown: &[(&str, Shown)]) {
         line.push_str(&format!(", {check} to check by hand"));
     }
     println!("{}", paint(cx, Tone::Bold, &line));
-    if !cx.quiet {
+    {
         println!(
             "{}",
             paint(cx, Tone::Dim, "run `leftovers clean` to choose")
@@ -237,7 +235,7 @@ pub fn execute(
         .items
         .iter()
         .filter(|i| i.actionable())
-        .filter(|i| i.class != Class::Unsure || (mode == Mode::Select && opts.include_unsure))
+        .filter(|i| i.class != Class::Unsure || mode == Mode::Select)
         .collect();
     let batches = &report.batches;
     if candidates.is_empty() && batches.is_empty() {

@@ -14,17 +14,6 @@ pub enum Class {
     NotApplicable,
 }
 
-impl Class {
-    pub fn label(self) -> &'static str {
-        match self {
-            Class::InUse => "in-use",
-            Class::Unsure => "unsure",
-            Class::Likely => "likely",
-            Class::NotApplicable => "info",
-        }
-    }
-}
-
 /// decided by the cleaner, run by `ui`
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -114,7 +103,6 @@ pub struct Report {
 pub struct CleanOpts {
     pub dry_run: bool,
     pub yes: bool,
-    pub include_unsure: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default)]

@@ -18,10 +18,6 @@ impl Cleaner for Coredumps {
         "coredumps"
     }
 
-    fn description(&self) -> &'static str {
-        "systemd coredumps (/var/lib/systemd/coredump)"
-    }
-
     fn detect(&self, _cx: &Ctx) -> Detection {
         if Path::new(DIR).is_dir() {
             Detection::Found(format!("{DIR} exists"))

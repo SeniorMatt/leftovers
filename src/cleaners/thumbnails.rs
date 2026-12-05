@@ -14,10 +14,6 @@ impl Cleaner for Thumbnails {
         "thumbnails"
     }
 
-    fn description(&self) -> &'static str {
-        "thumbnail cache (~/.cache/thumbnails)"
-    }
-
     fn detect(&self, cx: &Ctx) -> Detection {
         let p = cx.cache_home.join("thumbnails");
         if p.is_dir() {

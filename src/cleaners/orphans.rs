@@ -36,10 +36,6 @@ impl Cleaner for Orphans {
         "orphans"
     }
 
-    fn description(&self) -> &'static str {
-        "orphaned packages (pacman -Qtdq), removed with sudo pacman -Rns"
-    }
-
     fn detect(&self, cx: &Ctx) -> Detection {
         if cx.has("pacman") {
             Detection::Found("pacman available".into())

@@ -26,10 +26,6 @@ impl Cleaner for Flatpak {
         "flatpak"
     }
 
-    fn description(&self) -> &'static str {
-        "unused Flatpak runtimes and extensions"
-    }
-
     fn detect(&self, cx: &Ctx) -> Detection {
         if cx.has("flatpak") {
             Detection::Found("flatpak available".into())

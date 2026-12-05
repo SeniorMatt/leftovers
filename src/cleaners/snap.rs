@@ -25,10 +25,6 @@ impl Cleaner for Snap {
         "snap"
     }
 
-    fn description(&self) -> &'static str {
-        "disabled (old) snap revisions"
-    }
-
     fn detect(&self, cx: &Ctx) -> Detection {
         if cx.has("snap") {
             Detection::Found("snap available".into())

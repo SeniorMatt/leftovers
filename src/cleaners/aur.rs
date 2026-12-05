@@ -39,10 +39,6 @@ impl Cleaner for Aur {
         "aur"
     }
 
-    fn description(&self) -> &'static str {
-        "AUR helper build caches (paru, yay, pikaur, trizen, aura, pacaur)"
-    }
-
     fn claims(&self, cx: &Ctx) -> Vec<PathBuf> {
         HELPERS
             .iter()

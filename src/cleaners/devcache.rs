@@ -126,10 +126,6 @@ impl Cleaner for DevCache {
         "devcache"
     }
 
-    fn description(&self) -> &'static str {
-        "developer tool caches (report only, never cleaned by leftovers)"
-    }
-
     fn mode(&self) -> super::Mode {
         super::Mode::Report
     }

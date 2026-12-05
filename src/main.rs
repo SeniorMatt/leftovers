@@ -1,4 +1,4 @@
-//! leftovers: all-in-one cleanup tool for Arch and Arch-based distros
+//! leftovers: finds what removed apps left behind
 //! providers report what is installed, cleaners what can go;
 //! a new one is a module file plus one registry line
 
@@ -21,13 +21,13 @@ use std::process::ExitCode;
 use anyhow::{bail, Result};
 use clap::Parser;
 
-use cli::{Cli, ColorChoice, Command};
-use config::{validate_journal_size, Config};
+use cli::{Cli, Command};
+use config::Config;
 use context::Ctx;
 use item::CleanOpts;
 
 fn main() -> ExitCode {
-    // Behave like a normal Unix filter: die quietly on a closed pipe (`leftovers scan | head`).
+    // die quietly on a closed pipe (`leftovers | head`)
     // SAFETY: resetting a signal disposition to default before any threads exist.
     unsafe {
         libc::signal(libc::SIGPIPE, libc::SIG_DFL);
@@ -37,89 +37,40 @@ fn main() -> ExitCode {
         Ok(false) => ExitCode::SUCCESS,
         Ok(true) => ExitCode::from(1),
         Err(e) => {
-            eprintln!("leftovers: error: {e:#}");
+            eprintln!("leftovers: {e:#}");
             ExitCode::from(1)
         }
     }
 }
 
-fn use_color(choice: ColorChoice) -> bool {
-    match choice {
-        ColorChoice::Always => true,
-        ColorChoice::Never => false,
-        ColorChoice::Auto => {
-            std::io::stdout().is_terminal()
-                && std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty())
-                && std::env::var("TERM").map_or(true, |t| t != "dumb")
-        }
-    }
+fn use_color() -> bool {
+    std::io::stdout().is_terminal()
+        && std::env::var_os("NO_COLOR").is_none_or(|v| v.is_empty())
+        && std::env::var("TERM").map_or(true, |t| t != "dumb")
 }
 
 /// true if any step failed (exit 1)
 fn run(cli: Cli) -> Result<bool> {
     // refuse root: it would bypass the $HOME containment and trash semantics.
     // the env override is only so tests can run read-only or dry-run commands in a root-only container
-    let harmless = matches!(
-        cli.command,
-        Command::Scan { .. }
-            | Command::List
-            | Command::Explain { .. }
-            | Command::Ignore { .. }
-            | Command::Clean { dry_run: true, .. }
-    );
+    let harmless = !matches!(cli.command, Some(Command::Clean { dry_run: false, .. }));
     let root_allowed = harmless && std::env::var_os("LEFTOVERS_TEST_ALLOW_ROOT").is_some();
     // SAFETY: geteuid has no preconditions and cannot fail.
     if unsafe { libc::geteuid() } == 0 && !root_allowed {
-        bail!("refusing to run as root: leftovers cleans your own $HOME and uses sudo only for specific commands");
+        bail!("don't run me as root, I clean your own home and ask for sudo when needed");
     }
 
     let mut cx = Ctx::from_env(Config::default())?;
-    cx.config = Config::load(&cx.config_path())?;
+    cx.config = Config::load(&cx.config_path(), &cx.home)?;
     cx.verbose = cli.verbose;
-    cx.quiet = cli.quiet;
-    cx.color = use_color(cli.color);
+    cx.color = use_color();
+    cx.scan_home = true;
 
     match cli.command {
-        Command::Scan { cleaners, common } => {
-            apply_common(&mut cx, &common)?;
-            Ok(commands::scan(&cx, &cleaners))
-        }
-        Command::Clean {
-            cleaners,
-            common,
-            dry_run,
-            yes,
-            include_unsure,
-        } => {
-            apply_common(&mut cx, &common)?;
+        None => Ok(commands::scan(&cx, &cli.only)),
+        Some(Command::Clean { only, dry_run, yes }) => {
             cx.dry_run = dry_run;
-            let opts = CleanOpts {
-                dry_run,
-                yes,
-                include_unsure,
-            };
-            commands::clean(&cx, &cleaners, &opts)
-        }
-        Command::List => {
-            commands::list(&cx);
-            Ok(false)
-        }
-        Command::Explain { path } => {
-            commands::explain(&cx, &path)?;
-            Ok(false)
-        }
-        Command::Ignore { path } => {
-            commands::ignore(&cx, &path)?;
-            Ok(false)
+            commands::clean(&cx, &only, &CleanOpts { dry_run, yes })
         }
     }
-}
-
-fn apply_common(cx: &mut Ctx, c: &cli::CommonArgs) -> Result<()> {
-    cx.scan_home = !c.no_home;
-    if let Some(s) = &c.journal_size {
-        validate_journal_size(s)?;
-        cx.config.journal_size = s.clone();
-    }
-    Ok(())
 }

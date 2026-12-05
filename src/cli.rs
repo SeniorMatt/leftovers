@@ -1,84 +1,31 @@
-//! Command-line definition (clap derive).
+use clap::{ArgAction, Parser, Subcommand};
 
-use std::path::PathBuf;
-
-use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
-
+/// Finds what removed apps left behind and cleans it up
 #[derive(Parser, Debug)]
-#[command(
-    name = "leftovers",
-    version,
-    about = "All-in-one cleanup utility for Arch Linux and Arch-based distros",
-    long_about = "Finds what is installed at runtime and cleans what is not needed: orphans, package \
-                  and build caches, unused Flatpak/Snap data, logs, thumbnails, stale Steam data and \
-                  config/data leftovers of uninstalled software. Never installs or updates anything.",
-    arg_required_else_help = true
-)]
+#[command(name = "leftovers", version, args_conflicts_with_subcommands = true)]
 pub struct Cli {
-    /// Print only essential output (tables in scan, errors)
-    #[arg(short, long, global = true)]
-    pub quiet: bool,
-
-    /// More detail; repeat for more (-vv). Also shows in-use entries and logs commands
+    /// Show more: things in use and the reason for each entry
     #[arg(short, long, global = true, action = ArgAction::Count)]
     pub verbose: u8,
 
-    /// When to use colors
-    #[arg(long, global = true, value_enum, default_value_t = ColorChoice::Auto, value_name = "WHEN")]
-    pub color: ColorChoice,
+    /// Only look at these (e.g. `leftovers steam flatpak-data`)
+    pub only: Vec<String>,
 
     #[command(subcommand)]
-    pub command: Command,
-}
-
-#[derive(Clone, Copy, Debug, ValueEnum)]
-pub enum ColorChoice {
-    Auto,
-    Always,
-    Never,
-}
-
-/// Options shared by scan and clean.
-#[derive(Args, Debug, Clone)]
-pub struct CommonArgs {
-    /// Skip dotfiles directly in $HOME (scanned by default; never pre-selected in clean)
-    #[arg(long)]
-    pub no_home: bool,
-
-    /// Journal size to vacuum to, e.g. 500M (default: config, 500M)
-    #[arg(long, value_name = "SIZE")]
-    pub journal_size: Option<String>,
+    pub command: Option<Command>,
 }
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
-    /// Report what could be cleaned; changes nothing
-    Scan {
-        /// Cleaners to run (default: all detected); see `leftovers list`
-        cleaners: Vec<String>,
-        #[command(flatten)]
-        common: CommonArgs,
-    },
-    /// Interactively clean
+    /// Pick what to remove, then remove it
     Clean {
-        /// Cleaners to run (default: all detected); see `leftovers list`
-        cleaners: Vec<String>,
-        #[command(flatten)]
-        common: CommonArgs,
-        /// Show what would be done and change nothing
+        /// Only clean these
+        only: Vec<String>,
+        /// Show what would happen, change nothing
         #[arg(short = 'n', long)]
         dry_run: bool,
-        /// Accept the defaults without prompting (never includes unsure items)
+        /// Remove the ticked entries without asking
         #[arg(short, long)]
         yes: bool,
-        /// Offer unsure items too (unchecked)
-        #[arg(long)]
-        include_unsure: bool,
     },
-    /// List all cleaners and providers and whether each was detected
-    List,
-    /// Explain why a path is classified the way it is
-    Explain { path: PathBuf },
-    /// Add a path to the keep list (never touched by leftovers)
-    Ignore { path: PathBuf },
 }

@@ -18,10 +18,6 @@ impl Cleaner for SnapData {
         "snap-data"
     }
 
-    fn description(&self) -> &'static str {
-        "~/snap data of snaps that are no longer installed"
-    }
-
     fn mode(&self) -> Mode {
         Mode::Select
     }

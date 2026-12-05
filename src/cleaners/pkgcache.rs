@@ -40,10 +40,6 @@ impl Cleaner for PkgCache {
         "pkgcache"
     }
 
-    fn description(&self) -> &'static str {
-        "pacman package cache (paccache: keep 2 versions, drop uninstalled)"
-    }
-
     fn detect(&self, cx: &Ctx) -> Detection {
         if !cx.has("pacman") {
             return Detection::Missing("pacman not found in PATH".into());

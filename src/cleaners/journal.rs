@@ -20,10 +20,6 @@ impl Cleaner for Journal {
         "journal"
     }
 
-    fn description(&self) -> &'static str {
-        "systemd journal logs, vacuumed to the configured size"
-    }
-
     fn detect(&self, cx: &Ctx) -> Detection {
         if cx.has("journalctl") {
             Detection::Found("journalctl available".into())

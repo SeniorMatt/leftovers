@@ -18,10 +18,6 @@ impl Cleaner for FlatpakData {
         "flatpak-data"
     }
 
-    fn description(&self) -> &'static str {
-        "~/.var/app data of Flatpak apps that are no longer installed"
-    }
-
     fn mode(&self) -> Mode {
         Mode::Select
     }

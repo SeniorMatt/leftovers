@@ -12,11 +12,7 @@ pub struct Leftovers;
 
 impl Cleaner for Leftovers {
     fn id(&self) -> &'static str {
-        "leftovers"
-    }
-
-    fn description(&self) -> &'static str {
-        "config/data/state/cache entries of software that is no longer installed"
+        "apps"
     }
 
     fn mode(&self) -> Mode {

@@ -17,10 +17,6 @@ impl Cleaner for Steam {
         "steam"
     }
 
-    fn description(&self) -> &'static str {
-        "shader caches and Proton prefixes of games no longer installed"
-    }
-
     fn mode(&self) -> Mode {
         Mode::Select
     }

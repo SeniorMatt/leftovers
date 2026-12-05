@@ -139,10 +139,6 @@ impl Cleaner for Launchers {
         "launchers"
     }
 
-    fn description(&self) -> &'static str {
-        "menu and autostart entries whose program, Flatpak app or Steam game is gone"
-    }
-
     fn mode(&self) -> Mode {
         Mode::Select
     }

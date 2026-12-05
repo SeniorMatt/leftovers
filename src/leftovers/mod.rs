@@ -1,5 +1,5 @@
 //! top-level XDG entries (and `$HOME` dotfiles) that no installed software accounts for;
-//! used by the `leftovers` cleaner and `leftovers explain`
+//! used by the `apps` cleaner
 //! age = days since the newest mtime in the entry or below it (symlinks not followed)
 
 pub mod classify;
@@ -20,7 +20,7 @@ use classify::{classify, Classification};
 pub fn claimed(cx: &Ctx) -> Vec<(PathBuf, &'static str)> {
     crate::cleaners::all()
         .iter()
-        .filter(|c| c.id() != "leftovers")
+        .filter(|c| c.id() != "apps")
         .flat_map(|c| {
             let id = c.id();
             c.claims(cx).into_iter().map(move |p| (p, id))

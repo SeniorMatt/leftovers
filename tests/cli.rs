@@ -69,7 +69,7 @@ fn line<'a>(out: &'a str, needle: &str) -> &'a str {
 #[test]
 fn scan_classifies_entries() {
     let d = fixture();
-    let (out, ok) = leftovers(d.path(), &["scan", "leftovers"]);
+    let (out, ok) = leftovers(d.path(), &["apps"]);
     assert!(ok, "{out}");
     // likely entries are listed bare, unsure ones say why to check them
     for n in ["oldgone", "goneapprc", "freshgone"] {
@@ -85,29 +85,17 @@ fn scan_classifies_entries() {
     );
     // in-use entries are hidden without -v
     assert!(!out.lines().any(|l| l.contains("zzqxicon")), "{out}");
-    let (out, _) = leftovers(d.path(), &["-v", "scan", "leftovers"]);
+    let (out, _) = leftovers(d.path(), &["-v", "apps"]);
     assert!(line(&out, "zzqxicon").contains("in use"));
 }
 
 #[test]
-fn explain_and_ignore() {
+fn keep_file() {
     let d = fixture();
-    let p = d.path().join(".config/oldzzqxlauncher");
-    let (out, ok) = leftovers(d.path(), &["explain", p.to_str().unwrap()]);
-    assert!(ok);
-    assert!(line(&out, "class:").contains("unsure"));
-    assert!(line(&out, "normalized:").contains("oldzzqxlauncher"));
-    assert!(out.contains("partial zzqxlauncher (desktop)"), "{out}");
-
-    let old = d.path().join(".config/oldgone");
-    let (out, _) = leftovers(d.path(), &["explain", old.to_str().unwrap()]);
-    assert!(line(&out, "class:").contains("likely"));
-
-    let (out, ok) = leftovers(d.path(), &["ignore", old.to_str().unwrap()]);
-    assert!(ok && out.contains("added"), "{out}");
-    let (out, _) = leftovers(d.path(), &["ignore", old.to_str().unwrap()]);
-    assert!(out.contains("already"), "{out}");
-    let (out, _) = leftovers(d.path(), &["scan", "leftovers"]);
+    let keep = d.path().join(".config/leftovers/keep");
+    fs::create_dir_all(keep.parent().unwrap()).unwrap();
+    fs::write(&keep, "# mine\n~/.config/oldgone\n").unwrap();
+    let (out, _) = leftovers(d.path(), &["apps"]);
     assert!(line(&out, "oldgone").contains("kept"), "{out}");
 }
 
@@ -117,19 +105,19 @@ fn unknown_cleaner_is_usage_error() {
     let empty = d.path().join("emptybin");
     fs::create_dir_all(&empty).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_leftovers"))
-        .args(["scan", "nonsense"])
+        .args(["nonsense"])
         .env("HOME", d.path())
         .env("LEFTOVERS_TEST_ALLOW_ROOT", "1")
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&out.stderr).contains("leftovers"));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("apps"));
 }
 
 #[test]
 fn clean_dry_run_changes_nothing() {
     let d = fixture();
-    let (out, ok) = leftovers(d.path(), &["clean", "-n", "-y", "leftovers"]);
+    let (out, ok) = leftovers(d.path(), &["clean", "-n", "-y", "apps"]);
     assert!(ok, "{out}");
     assert!(
         out.lines()
@@ -151,10 +139,10 @@ fn home_dotfiles_are_never_auto_selected() {
     fs::write(h.join(".zzqxoldtoolrc"), "x").unwrap();
     set_age(&h.join(".zzqxoldtoolrc"), 400);
     // shown as likely in the report...
-    let (out, ok) = leftovers(h, &["scan", "leftovers"]);
+    let (out, ok) = leftovers(h, &["apps"]);
     assert!(ok && out.contains(".zzqxoldtoolrc"), "{out}");
     // ...but -y never takes it; XDG leftovers still go
-    let (out, ok) = leftovers(h, &["clean", "-n", "-y", "leftovers"]);
+    let (out, ok) = leftovers(h, &["clean", "-n", "-y", "apps"]);
     assert!(ok, "{out}");
     assert!(
         !out.lines()
@@ -174,10 +162,10 @@ fn name_parts_count_as_in_use() {
     let p = d.path().join(".config/zzqxlauncher-pluginsrc");
     fs::write(&p, "x").unwrap();
     set_age(&p, 400);
-    let (out, ok) = leftovers(d.path(), &["explain", p.to_str().unwrap()]);
+    let (out, ok) = leftovers(d.path(), &["-v", "apps"]);
     assert!(ok, "{out}");
-    assert!(line(&out, "class:").contains("in-use"), "{out}");
-    assert!(line(&out, "reason:").contains("first part"), "{out}");
+    let l = line(&out, "zzqxlauncher-pluginsrc");
+    assert!(l.contains("in use") && l.contains("first part"), "{out}");
 }
 
 #[test]
@@ -191,7 +179,7 @@ fn claimed_paths_and_git_repos_are_not_leftovers() {
     for n in [".nuget/packages", ".nuget", ".dotfiles/.git", ".dotfiles"] {
         set_age(&h.join(n), 400);
     }
-    let (out, ok) = leftovers(h, &["-v", "scan", "leftovers"]);
+    let (out, ok) = leftovers(h, &["-v", "apps"]);
     assert!(ok, "{out}");
     assert!(
         line(&out, ".nuget").contains("in use") && line(&out, ".nuget").contains("devcache"),
